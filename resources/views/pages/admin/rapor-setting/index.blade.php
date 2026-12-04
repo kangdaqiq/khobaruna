@@ -231,7 +231,103 @@
                         <div class="pt-2 flex justify-end">
                             <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2.5 text-xs font-semibold text-white shadow-theme-xs transition">
                                 <i class="fa-solid fa-floppy-disk"></i>
-                                <span>Simpan Titimangsa & Kepala Sekolah</span>
+                                <span>Simpan Pengaturan Rapor</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Identitas Sekolah & Logo Cover (Pelengkap Rapor) -->
+                <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+                    <div class="flex items-center gap-2 border-b border-gray-100 pb-3 dark:border-gray-800 mb-4">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                            <i class="fa-solid fa-school text-sm"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-gray-800 dark:text-white">Identitas Sekolah &amp; Logo Cover (Pelengkap Rapor)</h2>
+                            <p class="text-[11px] text-gray-400">Tercetak pada Halaman 1 (Sampul) dan Halaman 2 (Identitas Satuan Pendidikan)</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Nama Sekolah</label>
+                                <input type="text" name="name" value="{{ old('name', $school->name ?? 'SMKS ASSUNIYAH') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">NPSN</label>
+                                <input type="text" name="npsn" value="{{ old('npsn', $school->npsn ?? '10809317') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">NIS / NSS / NDS</label>
+                                <input type="text" name="nis_nss_nds" value="{{ old('nis_nss_nds', $school->nis_nss_nds ?? '342121202008') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Alamat Sekolah</label>
+                                <input type="text" name="address" value="{{ old('address', $school->address ?? 'JL. RAYA WAY ABUNG 2') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Kelurahan / Desa</label>
+                                <input type="text" name="kelurahan" value="{{ old('kelurahan', $school->kelurahan ?? 'Murni Jaya') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Kecamatan</label>
+                                <input type="text" name="kecamatan" value="{{ old('kecamatan', $school->kecamatan ?? 'Kec. Tumijajar') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Kota / Kabupaten</label>
+                                <input type="text" name="kota_kabupaten" value="{{ old('kota_kabupaten', $school->kota_kabupaten ?? 'Kab. Tulang Bawang Barat') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Provinsi</label>
+                                <input type="text" name="provinsi" value="{{ old('provinsi', $school->provinsi ?? 'Prov. Lampung') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Website</label>
+                                <input type="text" name="website" value="{{ old('website', $school->website ?? 'http://www.smkastj.sch.id/') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">E-mail Sekolah</label>
+                                <input type="email" name="email" value="{{ old('email', $school->email ?? 'smkassuniyah@gmail.com') }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2.5 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            </div>
+                        </div>
+
+                        <!-- Upload Logo Yayasan & Logo Sekolah -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                            <div class="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 dark:border-gray-800 dark:bg-gray-800/40">
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Logo Yayasan (Atas Cover)</label>
+                                <div class="mb-2.5 p-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg flex items-center justify-center h-24">
+                                    <img src="{{ $school->logo_yayasan ? asset($school->logo_yayasan) : asset('images/rapor/logo-yayasan.png') }}" alt="Logo Yayasan" class="max-h-20 object-contain">
+                                </div>
+                                <input type="file" name="logo_yayasan" accept="image/png,image/jpeg,image/webp"
+                                    class="block w-full text-[11px] text-gray-500 file:me-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-300">
+                            </div>
+
+                            <div class="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 dark:border-gray-800 dark:bg-gray-800/40">
+                                <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Logo Sekolah (Tengah Cover)</label>
+                                <div class="mb-2.5 p-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg flex items-center justify-center h-24">
+                                    <img src="{{ $school->logo ? asset($school->logo) : asset('images/rapor/logo-sekolah.png') }}" alt="Logo Sekolah" class="max-h-20 object-contain">
+                                </div>
+                                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp"
+                                    class="block w-full text-[11px] text-gray-500 file:me-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-300">
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex justify-end">
+                            <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2.5 text-xs font-semibold text-white shadow-theme-xs transition">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Simpan Identitas &amp; Logo Cover</span>
                             </button>
                         </div>
                     </div>

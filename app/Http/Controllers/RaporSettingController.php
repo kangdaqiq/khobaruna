@@ -58,6 +58,18 @@ class RaporSettingController extends Controller
             'headmaster_nip' => 'nullable|string|max:50',
             'headmaster_signature' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
             'school_stamp' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'name' => 'nullable|string|max:200',
+            'npsn' => 'nullable|string|max:50',
+            'nis_nss_nds' => 'nullable|string|max:50',
+            'address' => 'nullable|string|max:500',
+            'kelurahan' => 'nullable|string|max:120',
+            'kecamatan' => 'nullable|string|max:120',
+            'kota_kabupaten' => 'nullable|string|max:120',
+            'provinsi' => 'nullable|string|max:120',
+            'website' => 'nullable|string|max:200',
+            'email' => 'nullable|string|max:150',
+            'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'logo_yayasan' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
 
         $payload = [
@@ -68,6 +80,28 @@ class RaporSettingController extends Controller
             'headmaster_name' => $validated['headmaster_name'],
             'headmaster_nip' => $validated['headmaster_nip'] ?? '-',
         ];
+
+        foreach (['name', 'npsn', 'nis_nss_nds', 'address', 'kelurahan', 'kecamatan', 'kota_kabupaten', 'provinsi', 'website', 'email'] as $field) {
+            if ($request->has($field)) {
+                $payload[$field] = $validated[$field];
+            }
+        }
+
+        // Upload Logo Sekolah (Cover Pelengkap Rapor)
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+            $fileName = 'logo_sekolah_' . time() . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('logos', $fileName, 'public');
+            $payload['logo'] = '/storage/' . $path;
+        }
+
+        // Upload Logo Yayasan (Cover Pelengkap Rapor)
+        if ($request->hasFile('logo_yayasan')) {
+            $file = $request->file('logo_yayasan');
+            $fileName = 'logo_yayasan_' . time() . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('logos', $fileName, 'public');
+            $payload['logo_yayasan'] = '/storage/' . $path;
+        }
 
         // Upload TTD Kepala Sekolah
         if ($request->hasFile('headmaster_signature')) {

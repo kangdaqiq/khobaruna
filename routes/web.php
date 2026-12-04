@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\AccountSettingController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CpTpController;
 use App\Http\Controllers\DashboardController;
@@ -86,6 +87,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 Route::prefix('rapor')->name('rapor.')->group(function () {
     Route::get('/', [RaporController::class, 'index'])->name('index');
     Route::get('/print', [RaporController::class, 'print'])->name('print');
+    Route::get('/pelengkap', [RaporController::class, 'printPelengkap'])->name('pelengkap');
+    Route::post('/identitas/{siswaId}', [RaporController::class, 'updateIdentitas'])->name('identitas');
     Route::post('/catatan/{siswaId}', [RaporController::class, 'updateCatatan'])->name('catatan');
     Route::post('/kokurikuler/{kelasId}', [RaporController::class, 'updateKokurikulerMassal'])->name('kokurikuler');
 });
@@ -111,14 +114,22 @@ Route::prefix('kurikulum/cp-tp')->name('kurikulum.cp-tp.')->group(function () {
     Route::delete('/tp/{id}', [CpTpController::class, 'destroyTp'])->name('tp.destroy');
 });
 
+// Account Settings (Ganti Email & Password)
+Route::middleware('auth')->prefix('account-settings')->name('account.settings')->group(function () {
+    Route::get('/', [AccountSettingController::class, 'index']);
+    Route::put('/email', [AccountSettingController::class, 'updateEmail'])->name('.email');
+    Route::put('/password', [AccountSettingController::class, 'updatePassword'])->name('.password');
+});
+
 // Utility & Legacy Template Pages
 Route::get('/calendar', function () {
     return view('pages.calender', ['title' => 'Calendar']);
 })->name('calendar');
 
-Route::get('/profile', function () {
-    return view('pages.profile', ['title' => 'Profile']);
-})->name('profile');
+// Fitur user profile sementara dinonaktifkan
+// Route::get('/profile', function () {
+//     return view('pages.profile', ['title' => 'Profile']);
+// })->name('profile');
 
 Route::get('/form-elements', function () {
     return view('pages.form.form-elements', ['title' => 'Form Elements']);

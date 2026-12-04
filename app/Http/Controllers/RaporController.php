@@ -21,7 +21,7 @@ class RaporController extends Controller
     {
         $user = Auth::user();
         $isWalas = $user->isWaliKelas();
-        $isAdminOrWaka = $user->isAdmin() || $user->isWaka();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
 
         // Cek otorisasi: Guru mapel murni tanpa tugas walas dilarang akses
         if (!$isAdminOrWaka && !$isWalas) {
@@ -111,7 +111,7 @@ class RaporController extends Controller
     public function print(Request $request)
     {
         $user = Auth::user();
-        $isAdminOrWaka = $user->isAdmin() || $user->isWaka();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
         $isWalas = $user->isWaliKelas();
 
         if (!$isAdminOrWaka && !$isWalas) {
@@ -265,13 +265,117 @@ class RaporController extends Controller
     }
 
     /**
+     * Tampilan Cetak Pelengkap Rapor (Cover, Identitas Sekolah, Identitas Murid, Pindah Sekolah Keluar & Masuk)
+     */
+    public function printPelengkap(Request $request)
+    {
+        $user = Auth::user();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
+        $isWalas = $user->isWaliKelas();
+
+        if (!$isAdminOrWaka && !$isWalas) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mencetak pelengkap rapor.');
+        }
+
+        $school = School::first();
+        if (!$school) {
+            return redirect()->route('dashboard')->with('error', 'Data identitas sekolah belum disinkronkan.');
+        }
+
+        $kelasId = $request->query('kelas_id');
+        $siswaId = $request->query('siswa_id');
+
+        if (!$kelasId && !$siswaId) {
+            return redirect()->route('rapor.index')->with('error', 'Silakan pilih kelas atau peserta didik yang ingin dicetak.');
+        }
+
+        if ($siswaId) {
+            $siswa = Siswa::with('kelas')->findOrFail($siswaId);
+            $kelas = $siswa->kelas;
+            $siswas = collect([$siswa]);
+        } else {
+            $kelas = Kelas::findOrFail($kelasId);
+            $siswas = Siswa::where('kelas_id', $kelas->id)->orderBy('nama')->get();
+        }
+
+        if ($isWalas && !$isAdminOrWaka && $kelas) {
+            $waliGuru = $user->guru;
+            $waliKelasIds = $waliGuru ? $waliGuru->kelasWali->pluck('id')->toArray() : [];
+            if ($kelas->wali_kelas_id !== $waliGuru?->id && !in_array($kelas->id, $waliKelasIds) && $kelas->wali_kelas_nama !== $waliGuru?->nama) {
+                abort(403, 'Anda hanya diperbolehkan mencetak pelengkap rapor untuk rombel kelas perwalian Anda sendiri.');
+            }
+        }
+
+        return view('pages.rapor.print-pelengkap', [
+            'school' => $school,
+            'kelas' => $kelas,
+            'siswas' => $siswas,
+        ]);
+    }
+
+    /**
+     * Perbarui Identitas Murid untuk Pelengkap Rapor
+     */
+    public function updateIdentitas(Request $request, $siswaId)
+    {
+        $siswa = Siswa::with('kelas')->findOrFail($siswaId);
+        $user = Auth::user();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
+        $isWalas = $user->isWaliKelas();
+
+        if (!$isAdminOrWaka && !$isWalas) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        $validated = $request->validate([
+            'nis' => 'nullable|string|max:50',
+            'nisn' => 'nullable|string|max:50',
+            'tempat_lahir' => 'nullable|string|max:120',
+            'tgl_lahir' => 'nullable|string|max:50',
+            'jenis_kelamin' => 'nullable|string|max:30',
+            'agama' => 'nullable|string|max:50',
+            'status_keluarga' => 'nullable|string|max:80',
+            'anak_ke' => 'nullable|string|max:20',
+            'alamat' => 'nullable|string|max:500',
+            'no_wa' => 'nullable|string|max:30',
+            'sekolah_asal' => 'nullable|string|max:150',
+            'diterima_di_kelas' => 'nullable|string|max:80',
+            'diterima_tanggal' => 'nullable|date',
+            'nama_ayah' => 'nullable|string|max:150',
+            'nama_ibu' => 'nullable|string|max:150',
+            'alamat_ortu' => 'nullable|string|max:500',
+            'wa_ortu' => 'nullable|string|max:30',
+            'pekerjaan_ayah' => 'nullable|string|max:120',
+            'pekerjaan_ibu' => 'nullable|string|max:120',
+            'nama_wali' => 'nullable|string|max:150',
+            'alamat_wali' => 'nullable|string|max:500',
+            'telp_wali' => 'nullable|string|max:30',
+            'pekerjaan_wali' => 'nullable|string|max:120',
+            'foto' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+        ]);
+
+        if ($request->hasFile('foto')) {
+            $file = $request->file('foto');
+            $fileName = 'siswa_' . $siswa->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $path = $file->storeAs('siswa-photos', $fileName, 'public');
+            $validated['foto'] = '/storage/' . $path;
+        } else {
+            unset($validated['foto']);
+        }
+
+        $siswa->update($validated);
+
+        return back()->with('success', "Identitas murid {$siswa->nama} untuk pelengkap rapor berhasil disimpan.");
+    }
+
+    /**
      * Update Catatan Wali Kelas, Kokurikuler (P5), & Keterangan Kenaikan Kelas Siswa
      */
     public function updateCatatan(Request $request, $siswaId)
     {
         $siswa = Siswa::with('kelas')->findOrFail($siswaId);
         $user = Auth::user();
-        $isAdminOrWaka = $user->isAdmin() || $user->isWaka();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
         $isWalas = $user->isWaliKelas();
 
         if (!$isAdminOrWaka && !$isWalas) {
@@ -318,7 +422,7 @@ class RaporController extends Controller
     {
         $kelas = Kelas::findOrFail($kelasId);
         $user = Auth::user();
-        $isAdminOrWaka = $user->isAdmin() || $user->isWaka();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
         $isWalas = $user->isWaliKelas();
 
         if (!$isAdminOrWaka && !$isWalas) {

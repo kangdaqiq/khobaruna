@@ -4,11 +4,39 @@
 <div class="space-y-6" x-data="{
     modalCatatan: false,
     modalKokurikuler: false,
+    modalIdentitas: false,
     selectedSiswa: null,
     catatanText: '',
     kokurikulerText: '',
     kenaikanText: '',
     actionUrl: '',
+    identitasActionUrl: '',
+    identitasForm: {
+        nama: '',
+        nis: '',
+        nisn: '',
+        tempat_lahir: '',
+        tgl_lahir: '',
+        jenis_kelamin: '',
+        agama: '',
+        status_keluarga: '',
+        anak_ke: '',
+        alamat: '',
+        no_wa: '',
+        sekolah_asal: '',
+        diterima_di_kelas: '',
+        diterima_tanggal: '',
+        nama_ayah: '',
+        nama_ibu: '',
+        alamat_ortu: '',
+        wa_ortu: '',
+        pekerjaan_ayah: '',
+        pekerjaan_ibu: '',
+        nama_wali: '',
+        alamat_wali: '',
+        telp_wali: '',
+        pekerjaan_wali: ''
+    },
 
     // State untuk Kokurikuler P5 (Kurikulum Merdeka)
     p5Tema: 'Kebekerjaan',
@@ -23,6 +51,19 @@
         this.kenaikanText = kenaikan || '';
         this.actionUrl = url;
         this.modalCatatan = true;
+    },
+
+    openIdentitasModal(data, url) {
+        this.identitasForm = Object.assign({
+            nama: '', nis: '', nisn: '', tempat_lahir: '', tgl_lahir: '',
+            jenis_kelamin: '', agama: '', status_keluarga: '', anak_ke: '',
+            alamat: '', no_wa: '', sekolah_asal: '', diterima_di_kelas: '',
+            diterima_tanggal: '', nama_ayah: '', nama_ibu: '', alamat_ortu: '',
+            wa_ortu: '', pekerjaan_ayah: '', pekerjaan_ibu: '', nama_wali: '',
+            alamat_wali: '', telp_wali: '', pekerjaan_wali: ''
+        }, data);
+        this.identitasActionUrl = url;
+        this.modalIdentitas = true;
     },
 
     toggleDimensi(dim) {
@@ -68,6 +109,13 @@
                     <i class="fa-solid fa-shapes"></i>
                     <span>Kelola Kokurikuler (P5)</span>
                 </button>
+
+                <!-- Tombol Cetak Pelengkap Rapor 1 Kelas -->
+                <a href="{{ route('rapor.pelengkap', ['kelas_id' => $selectedKelas->id]) }}" target="_blank"
+                    class="inline-flex items-center gap-2 rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 hover:bg-brand-100 dark:hover:bg-brand-500/20 px-4 py-2.5 text-xs font-semibold text-brand-700 dark:text-brand-300 shadow-theme-xs transition">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Cetak Pelengkap 1 Kelas</span>
+                </a>
 
                 <!-- Tombol Cetak 1 Kelas -->
                 <a href="{{ route('rapor.print', ['kelas_id' => $selectedKelas->id, 'tahun_ajaran' => $currentTahunAjaran, 'semester' => $currentSemester]) }}" target="_blank"
@@ -156,7 +204,7 @@
                             <th class="py-3 px-3 text-center">Rata-rata NA</th>
                             <th class="py-3 px-3 text-center min-w-[130px]">Absensi (S/I/A)</th>
                             <th class="py-3 px-4 text-start min-w-[240px]">Catatan Walas, P5 & Kenaikan</th>
-                            <th class="py-3 px-4 text-center w-36">Aksi</th>
+                            <th class="py-3 px-4 text-center min-w-[230px]">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -236,6 +284,34 @@
 
                                 <!-- Aksi -->
                                 <td class="py-3 px-4 text-center">
+                                    @php
+                                        $identitasPayload = [
+                                            'nama' => $s->nama ?? '',
+                                            'nis' => $s->nis ?? '',
+                                            'nisn' => $s->nisn ?? '',
+                                            'tempat_lahir' => $s->tempat_lahir ?? '',
+                                            'tgl_lahir' => $s->tgl_lahir ?? '',
+                                            'jenis_kelamin' => $s->jenis_kelamin ?? '',
+                                            'agama' => $s->agama ?? '',
+                                            'status_keluarga' => $s->status_keluarga ?? '',
+                                            'anak_ke' => $s->anak_ke ?? '',
+                                            'alamat' => $s->alamat ?? '',
+                                            'no_wa' => $s->no_wa ?? '',
+                                            'sekolah_asal' => $s->sekolah_asal ?? '',
+                                            'diterima_di_kelas' => $s->diterima_di_kelas ?? '',
+                                            'diterima_tanggal' => $s->diterima_tanggal ? $s->diterima_tanggal->format('Y-m-d') : '',
+                                            'nama_ayah' => $s->nama_ayah ?? '',
+                                            'nama_ibu' => $s->nama_ibu ?? '',
+                                            'alamat_ortu' => $s->alamat_ortu ?? '',
+                                            'wa_ortu' => $s->wa_ortu ?? '',
+                                            'pekerjaan_ayah' => $s->pekerjaan_ayah ?? '',
+                                            'pekerjaan_ibu' => $s->pekerjaan_ibu ?? '',
+                                            'nama_wali' => $s->nama_wali ?? '',
+                                            'alamat_wali' => $s->alamat_wali ?? '',
+                                            'telp_wali' => $s->telp_wali ?? '',
+                                            'pekerjaan_wali' => $s->pekerjaan_wali ?? '',
+                                        ];
+                                    @endphp
                                     <div class="flex items-center justify-center gap-1.5">
                                         <!-- Edit Catatan Walas & Kokurikuler -->
                                         <button type="button"
@@ -244,6 +320,22 @@
                                             title="Edit Catatan Walas, Kokurikuler, & Kenaikan">
                                             <i class="fa-solid fa-pen-to-square text-xs"></i>
                                         </button>
+
+                                        <!-- Edit Identitas Murid (Pelengkap Rapor) -->
+                                        <button type="button"
+                                            @click="openIdentitasModal(@js($identitasPayload), '{{ route('rapor.identitas', $s->id) }}')"
+                                            class="p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-emerald-600 hover:border-emerald-500 transition shadow-theme-xs"
+                                            title="Edit Identitas Murid (Pelengkap Rapor)">
+                                            <i class="fa-solid fa-id-card text-xs"></i>
+                                        </button>
+
+                                        <!-- Cetak Pelengkap Rapor Per Siswa -->
+                                        <a href="{{ route('rapor.pelengkap', ['siswa_id' => $s->id]) }}" target="_blank"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-brand-200 dark:border-brand-500/30 bg-brand-50 dark:bg-brand-500/10 hover:bg-brand-100 dark:hover:bg-brand-500/20 text-brand-700 dark:text-brand-300 font-semibold text-[11px] transition shadow-theme-xs"
+                                            title="Cetak Pelengkap Rapor (Cover, Identitas & Pindah Sekolah)">
+                                            <i class="fa-solid fa-book-open"></i>
+                                            <span>Pelengkap</span>
+                                        </a>
 
                                         <!-- Cetak Rapor Per Siswa -->
                                         <a href="{{ route('rapor.print', ['siswa_id' => $s->id, 'tahun_ajaran' => $currentTahunAjaran, 'semester' => $currentSemester]) }}" target="_blank"
@@ -436,6 +528,194 @@
                     </button>
                     <button type="submit" class="rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2 text-xs font-semibold text-white transition">
                         Simpan Catatan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Edit Identitas Murid (Pelengkap Rapor Halaman 3) -->
+    <div x-show="modalIdentitas" x-cloak class="fixed inset-0 z-999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm"
+        @keydown.escape.window="modalIdentitas = false">
+        <div class="w-full max-w-3xl rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            @click.outside="modalIdentitas = false">
+            <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                        <i class="fa-solid fa-id-card text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">
+                            Identitas Murid (Pelengkap Rapor): <span x-text="identitasForm.nama"></span>
+                        </h3>
+                        <p class="text-[11px] text-gray-400">Data ini dicetak pada halaman Cover &amp; Identitas Murid dokumen Pelengkap Rapor.</p>
+                    </div>
+                </div>
+                <button type="button" @click="modalIdentitas = false" class="text-gray-400 hover:text-gray-600 text-sm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form :action="identitasActionUrl" method="POST" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nomor Induk (NIS)</label>
+                        <input type="text" name="nis" x-model="identitasForm.nis"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">NISN</label>
+                        <input type="text" name="nisn" x-model="identitasForm.nisn"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pas Foto 3x4 (Opsional)</label>
+                        <input type="file" name="foto" accept="image/png,image/jpeg,image/webp"
+                            class="block w-full text-[11px] text-gray-500 file:me-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-brand-50 file:text-brand-700 dark:file:bg-brand-500/10 dark:file:text-brand-300">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tempat Lahir</label>
+                        <input type="text" name="tempat_lahir" x-model="identitasForm.tempat_lahir" placeholder="Contoh: ASTRA KSETRA"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Tanggal Lahir</label>
+                        <input type="date" name="tgl_lahir" x-model="identitasForm.tgl_lahir"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Jenis Kelamin</label>
+                        <select name="jenis_kelamin" x-model="identitasForm.jenis_kelamin"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            <option value="">-- Pilih --</option>
+                            <option value="Laki-Laki">Laki-Laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Agama</label>
+                        <input type="text" name="agama" x-model="identitasForm.agama" placeholder="Islam"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Status dalam Keluarga</label>
+                        <input type="text" name="status_keluarga" x-model="identitasForm.status_keluarga" placeholder="Anak Kandung"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Anak ke</label>
+                        <input type="text" name="anak_ke" x-model="identitasForm.anak_ke" placeholder="1"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Alamat Murid</label>
+                        <input type="text" name="alamat" x-model="identitasForm.alamat"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nomor Telepon Rumah / HP</label>
+                        <input type="text" name="no_wa" x-model="identitasForm.no_wa"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Sekolah Asal</label>
+                        <input type="text" name="sekolah_asal" x-model="identitasForm.sekolah_asal" placeholder="Contoh: SMP ANGKASA"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Diterima di Kelas</label>
+                        <input type="text" name="diterima_di_kelas" x-model="identitasForm.diterima_di_kelas" placeholder="X"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Diterima Pada Tanggal</label>
+                        <input type="date" name="diterima_tanggal" x-model="identitasForm.diterima_tanggal"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-100 dark:border-gray-800 pt-3">
+                    <h4 class="text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">Data Orang Tua</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Ayah</label>
+                            <input type="text" name="nama_ayah" x-model="identitasForm.nama_ayah"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Ibu</label>
+                            <input type="text" name="nama_ibu" x-model="identitasForm.nama_ibu"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pekerjaan Ayah</label>
+                            <input type="text" name="pekerjaan_ayah" x-model="identitasForm.pekerjaan_ayah"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pekerjaan Ibu</label>
+                            <input type="text" name="pekerjaan_ibu" x-model="identitasForm.pekerjaan_ibu"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Alamat Orang Tua</label>
+                            <input type="text" name="alamat_ortu" x-model="identitasForm.alamat_ortu"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nomor Telepon Orang Tua</label>
+                            <input type="text" name="wa_ortu" x-model="identitasForm.wa_ortu"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-100 dark:border-gray-800 pt-3">
+                    <h4 class="text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">Data Wali Murid (Opsional)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nama Wali Siswa</label>
+                            <input type="text" name="nama_wali" x-model="identitasForm.nama_wali"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Pekerjaan Wali Murid</label>
+                            <input type="text" name="pekerjaan_wali" x-model="identitasForm.pekerjaan_wali"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Alamat Wali Murid</label>
+                            <input type="text" name="alamat_wali" x-model="identitasForm.alamat_wali"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Nomor Telepon Wali</label>
+                            <input type="text" name="telp_wali" x-model="identitasForm.telp_wali"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
+                    <button type="button" @click="modalIdentitas = false" class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2 text-xs font-semibold text-white transition">
+                        Simpan Identitas Murid
                     </button>
                 </div>
             </form>

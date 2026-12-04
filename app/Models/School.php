@@ -13,7 +13,14 @@ class School extends Model
         'semester',
         'code',
         'npsn',
+        'nis_nss_nds',
         'address',
+        'kelurahan',
+        'kecamatan',
+        'kota_kabupaten',
+        'provinsi',
+        'website',
+        'email',
         'phone',
         'headmaster_name',
         'headmaster_nip',
@@ -22,6 +29,7 @@ class School extends Model
         'headmaster_signature',
         'school_stamp',
         'logo',
+        'logo_yayasan',
     ];
 
     protected $casts = [

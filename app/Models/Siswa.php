@@ -17,12 +17,32 @@ class Siswa extends Model
         'nis',
         'nisn',
         'kelas_nama',
+        'tempat_lahir',
         'tgl_lahir',
         'alamat',
         'no_wa',
         'wa_ortu',
         'foto',
         'jenis_kelamin',
+        'agama',
+        'status_keluarga',
+        'anak_ke',
+        'sekolah_asal',
+        'diterima_di_kelas',
+        'diterima_tanggal',
+        'nama_ayah',
+        'nama_ibu',
+        'alamat_ortu',
+        'pekerjaan_ayah',
+        'pekerjaan_ibu',
+        'nama_wali',
+        'alamat_wali',
+        'telp_wali',
+        'pekerjaan_wali',
+    ];
+
+    protected $casts = [
+        'diterima_tanggal' => 'date',
     ];
 
     public function user()

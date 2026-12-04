@@ -1,17 +1,22 @@
 @php
     use App\Helpers\MenuHelper;
-    $menuGroups = MenuHelper::getMenuGroups();
+    use App\Models\School;
 
-    // Get current path
+    $menuGroups = MenuHelper::getMenuGroups();
     $currentPath = request()->path();
+    $schoolName = null;
+    try {
+        $schoolName = School::query()->value('name');
+    } catch (\Throwable) {
+        $schoolName = null;
+    }
 @endphp
 
 <aside id="sidebar"
-    class="fixed flex flex-col mt-0 top-0 px-5 start-0 bg-white dark:bg-gray-900 dark:border-gray-800 text-gray-900 h-screen transition-all duration-300 ease-in-out z-99999 ltr:border-r rtl:border-l border-gray-200 w-[90px] [.sidebar-expanded_&]:min-w-[290px]"
+    class="fixed top-0 start-0 z-99999 flex h-screen w-[90px] flex-col border-gray-200 bg-white px-5 text-gray-900 transition-all duration-300 ease-in-out ltr:border-r rtl:border-l [.sidebar-expanded_&]:min-w-[290px] [.sidebar-expanded_&]:w-[290px] dark:border-gray-800 dark:bg-gray-900"
     x-data="{
         openSubmenus: {},
         init() {
-            // Auto-open Dashboard menu on page load
             this.initializeActiveMenus();
         },
         initializeActiveMenus() {
@@ -20,21 +25,20 @@
             @foreach ($menuGroups as $groupIndex => $menuGroup)
                 @foreach ($menuGroup['items'] as $itemIndex => $item)
                     @if (isset($item['subItems']))
-                        // Check if any submenu item matches current path
                         @foreach ($item['subItems'] as $subItem)
                             if (currentPath === '{{ ltrim($subItem['path'], '/') }}' ||
                                 window.location.pathname === '{{ $subItem['path'] }}') {
                                 this.openSubmenus['{{ $groupIndex }}-{{ $itemIndex }}'] = true;
-                            } @endforeach
-            @endif
-            @endforeach
+                            }
+                        @endforeach
+                    @endif
+                @endforeach
             @endforeach
         },
         toggleSubmenu(groupIndex, itemIndex) {
             const key = groupIndex + '-' + itemIndex;
             const newState = !this.openSubmenus[key];
 
-            // Close all other submenus when opening a new one
             if (newState) {
                 this.openSubmenus = {};
             }
@@ -47,11 +51,15 @@
         },
         isActive(path) {
             if (path === '#' || !path) return false;
-            const currentFull = window.location.pathname + window.location.search;
+            const pathname = window.location.pathname;
+            const search = window.location.search;
             if (path.includes('?')) {
-                return currentFull === path;
+                return (pathname + search) === path;
             }
-            return window.location.pathname === path || '{{ $currentPath }}' === path.replace(/^\//, '');
+            if (path === '/penilaian' && search.includes('mode=mengajar')) {
+                return false;
+            }
+            return pathname === path || pathname.startsWith(path + '/');
         }
     }"
     :class="{
@@ -60,35 +68,43 @@
     }"
     @mouseenter="if (!$store.sidebar.isExpanded) $store.sidebar.setHovered(true)"
     @mouseleave="$store.sidebar.setHovered(false)">
-    <!-- Logo Section -->
-    <div class="pt-8 pb-7 flex items-center gap-2" :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ? 'justify-center' : 'justify-between'">
-        <a href="/">
-            <div class="hidden [.sidebar-expanded_&]:block">
-                <img class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" width="150" height="40" />
-                <img class="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Logo" width="150" height="40" />
+    <!-- Brand Header -->
+    <div class="mb-4 flex items-center border-b border-gray-100 py-5 dark:border-gray-800"
+        :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ? 'justify-center' : 'justify-between px-1'">
+        <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-theme-xs">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 4L3 8.5L12 13L21 8.5L12 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+                    <path d="M6.5 10.5V15.5C6.5 17.2 8.96 18.75 12 18.75C15.04 18.75 17.5 17.2 17.5 15.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </span>
+            <div class="hidden min-w-0 text-start [.sidebar-expanded_&]:block">
+                <span class="block truncate text-base font-bold tracking-tight text-gray-900 dark:text-white">
+                    E-Rapor
+                </span>
+                <span class="block truncate text-theme-xs text-gray-500 dark:text-gray-400">
+                    {{ $schoolName ?: 'Sistem Penilaian Akademik' }}
+                </span>
             </div>
-            <img class="block [.sidebar-expanded_&]:hidden" src="/images/logo/logo-icon.svg" alt="Logo" width="32" height="32" />
         </a>
     </div>
 
     <!-- Navigation Menu -->
-    <div class="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
-        <nav class="mb-6">
+    <div class="no-scrollbar flex flex-1 flex-col overflow-y-auto pb-6 duration-300 ease-linear">
+        <nav>
             <div class="flex flex-col gap-4">
                 @foreach ($menuGroups as $groupIndex => $menuGroup)
-                    <div class="{{ $groupIndex > 0 ? 'pt-4 border-t border-gray-100 dark:border-gray-800' : '' }}">
+                    <div class="{{ $groupIndex > 0 ? 'border-t border-gray-100 pt-4 dark:border-gray-800' : '' }}">
                         <!-- Menu Group Title -->
-                        <h2 class="mb-3 text-[11px] font-bold uppercase flex leading-[20px] text-gray-400 dark:text-gray-500 tracking-wider"
+                        <h2 class="mb-2.5 flex px-3 text-[11px] leading-5 font-semibold tracking-wider text-gray-400 uppercase dark:text-gray-500"
                             :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
-                            'lg:justify-center' : 'justify-start'">
+                            'justify-center px-0' : 'justify-start'">
                             <template
                                 x-if="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen">
-                                <span>{{ __($menuGroup['title']) }}</span>
+                                <span>{{ $menuGroup['title'] }}</span>
                             </template>
                             <template x-if="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M4.25 12C4.25 11.5858 4.58579 11.25 5 11.25H19C19.4142 11.25 19.75 11.5858 19.75 12C19.75 12.4142 19.4142 12.75 19 12.75H5C4.58579 12.75 4.25 12.4142 4.25 12Z" fill="currentColor"/>
-                                </svg>
+                                <span class="h-0.5 w-4 rounded-full bg-gray-200 dark:bg-gray-700"></span>
                             </template>
                         </h2>
 
@@ -98,7 +114,9 @@
                                 <li>
                                     @if (isset($item['subItems']))
                                         <!-- Dropdown Menu Item -->
-                                        <button @click="toggleSubmenu({{ $groupIndex }}, {{ $itemIndex }})"
+                                        <button type="button"
+                                            title="{{ $item['name'] }}"
+                                            @click="toggleSubmenu({{ $groupIndex }}, {{ $itemIndex }})"
                                             class="menu-item group w-full"
                                             :class="[
                                                 isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) ?
@@ -108,36 +126,24 @@
                                                 'xl:justify-center' :
                                                 'xl:justify-start'
                                             ]">
-                                            <!-- Left Icon -->
-                                            <span :class="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) ?
-                                                'menu-item-icon-active' :
-                                                'menu-item-icon-inactive'">
+                                            <span class="shrink-0"
+                                                :class="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) ?
+                                                    'menu-item-icon-active' :
+                                                    'menu-item-icon-inactive'">
                                                 {!! MenuHelper::getIconSvg($item['icon']) !!}
                                             </span>
 
-                                            <!-- Item Text -->
                                             <span
                                                 x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                class="menu-item-text flex items-center gap-2">
-                                                {{ __($item['name']) }}
-                                                @if (!empty($item['new']))
-                                                    <span class="absolute ltr:right-10 rtl:left-10"
-                                                        :class="isActive('{{ $item['path'] ?? '' }}') ?
-                                                            'menu-dropdown-badge menu-dropdown-badge-active' :
-                                                            'menu-dropdown-badge menu-dropdown-badge-inactive'">
-                                                        {{ __('new') }}
-                                                    </span>
-                                                @endif
+                                                class="menu-item-text truncate text-start">
+                                                {{ $item['name'] }}
                                             </span>
 
-                                            <!-- Dropdown Chevron -->
                                             <svg x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                class="ltr:ml-auto rtl:mr-auto w-5 h-5 transition-transform duration-200"
+                                                class="ms-auto h-4 w-4 shrink-0 transition-transform duration-200"
                                                 :class="{
-                                                    'rotate-180 text-brand-500': isSubmenuOpen({{ $groupIndex }},
-                                                        {{ $itemIndex }}),
-                                                    'text-gray-500 dark:text-gray-400': !isSubmenuOpen(
-                                                        {{ $groupIndex }}, {{ $itemIndex }})
+                                                    'rotate-180 text-brand-500': isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}),
+                                                    'text-gray-400 dark:text-gray-500': !isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }})
                                                 }"
                                                 viewBox="0 0 20 20" fill="currentColor">
                                                 <path fill-rule="evenodd"
@@ -149,32 +155,14 @@
                                         <!-- Submenu -->
                                         <div x-show="isSubmenuOpen({{ $groupIndex }}, {{ $itemIndex }}) && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen)"
                                             x-collapse>
-                                            <ul class="mt-2 space-y-1 ltr:ml-9 rtl:mr-9">
+                                            <ul class="mt-1.5 ms-9 space-y-1">
                                                 @foreach ($item['subItems'] as $subItem)
                                                     <li>
                                                         <a href="{{ $subItem['path'] }}" class="menu-dropdown-item"
                                                             :class="isActive('{{ $subItem['path'] }}') ?
                                                                 'menu-dropdown-item-active' :
                                                                 'menu-dropdown-item-inactive'">
-                                                            {{ __($subItem['name']) }}
-                                                            <span class="flex items-center gap-1 ltr:ml-auto rtl:mr-auto">
-                                                                @if (!empty($subItem['new']))
-                                                                    <span
-                                                                        :class="isActive('{{ $subItem['path'] }}') ?
-                                                                            'menu-dropdown-badge menu-dropdown-badge-active' :
-                                                                            'menu-dropdown-badge menu-dropdown-badge-inactive'">
-                                                                        {{ __('new') }}
-                                                                    </span>
-                                                                @endif
-                                                                @if (!empty($subItem['pro']))
-                                                                    <span
-                                                                        :class="isActive('{{ $subItem['path'] }}') ?
-                                                                            'menu-dropdown-badge-pro menu-dropdown-badge-pro-active' :
-                                                                            'menu-dropdown-badge-pro menu-dropdown-badge-pro-inactive'">
-                                                                        {{ __('pro') }}
-                                                                    </span>
-                                                                @endif
-                                                            </span>
+                                                            {{ $subItem['name'] }}
                                                         </a>
                                                     </li>
                                                 @endforeach
@@ -182,32 +170,26 @@
                                         </div>
                                     @else
                                         <!-- Simple Menu Item -->
-                                        <a href="{{ $item['path'] }}" class="menu-item group"
+                                        <a href="{{ $item['path'] }}"
+                                            title="{{ $item['name'] }}"
+                                            class="menu-item group"
                                             :class="[
-                                                isActive('{{ $item['path'] }}') ? 'menu-item-active' :
-                                                'menu-item-inactive',
+                                                isActive('{{ $item['path'] }}') ? 'menu-item-active' : 'menu-item-inactive',
                                                 (!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
                                                 'xl:justify-center' :
                                                 'xl:justify-start'
                                             ]">
-                                            <!-- Left Icon -->
-                                            <span :class="isActive('{{ $item['path'] }}') ?
-                                                'menu-item-icon-active' :
-                                                'menu-item-icon-inactive'">
+                                            <span class="shrink-0"
+                                                :class="isActive('{{ $item['path'] }}') ?
+                                                    'menu-item-icon-active' :
+                                                    'menu-item-icon-inactive'">
                                                 {!! MenuHelper::getIconSvg($item['icon']) !!}
                                             </span>
 
-                                            <!-- Item Text -->
                                             <span
                                                 x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                                                class="menu-item-text flex items-center gap-2">
-                                                {{ __($item['name']) }}
-                                                @if (!empty($item['new']))
-                                                    <span
-                                                        class="ltr:ml-2 rtl:mr-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-brand-500 text-white">
-                                                        {{ __('new') }}
-                                                    </span>
-                                                @endif
+                                                class="menu-item-text truncate text-start">
+                                                {{ $item['name'] }}
                                             </span>
                                         </a>
                                     @endif
@@ -218,10 +200,5 @@
                 @endforeach
             </div>
         </nav>
-
-        <!-- Sidebar Widget -->
-        <div class="hidden [.sidebar-expanded_&]:block mt-auto">
-            @include('layouts.sidebar-widget')
-        </div>
     </div>
 </aside>
