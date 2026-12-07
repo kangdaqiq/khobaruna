@@ -11,6 +11,7 @@ use App\Models\SyncLog;
 use App\Models\User;
 use App\Services\DataSyncService;
 use App\Services\ExamSyncService;
+use App\Services\SispendikSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,13 +20,14 @@ class SyncController extends Controller
     /**
      * Tampilkan Halaman Pusat Sinkronisasi
      */
-    public function index(DataSyncService $syncService, ExamSyncService $examSyncService)
+    public function index(DataSyncService $syncService, ExamSyncService $examSyncService, SispendikSyncService $sispendikSyncService)
     {
         // 1. Data Lokal E-Rapor
         $currentSchool = School::first();
         $localCounts = [
             'gurus' => Guru::count(),
             'siswas' => Siswa::count(),
+            'siswas_with_nisn' => Siswa::whereNotNull('nisn')->where('nisn', '!=', '')->count(),
             'kelases' => Kelas::count(),
             'mapels' => Mapel::count(),
             'users' => User::count(),
@@ -60,7 +62,10 @@ class SyncController extends Controller
         // 3. Status Koneksi & Data Exam Web (CBT)
         $examSummary = $examSyncService->getSasSummary($currentSchool?->id);
 
-        // 4. Riwayat Log Sinkronisasi
+        // 4. Status Koneksi REST API Sispendik (Biodata & NISN)
+        $sispendikStatus = $sispendikSyncService->checkConnection();
+
+        // 5. Riwayat Log Sinkronisasi
         $logs = SyncLog::latest()->take(10)->get();
 
         return view('pages.admin.sync.index', [
@@ -71,6 +76,7 @@ class SyncController extends Controller
             'sourceSchools' => $sourceSchools,
             'sourceDbStatus' => $sourceDbStatus,
             'examSummary' => $examSummary,
+            'sispendikStatus' => $sispendikStatus,
             'logs' => $logs,
         ]);
     }
@@ -100,6 +106,30 @@ class SyncController extends Controller
         $schoolId = $request->input('school_id') ? (int) $request->input('school_id') : null;
 
         $result = $examSyncService->syncAllSasScores($schoolId);
+
+        if ($result['success']) {
+            return back()->with('success', $result['message']);
+        }
+
+        return back()->with('error', $result['message']);
+    }
+
+    /**
+     * Jalankan sinkronisasi biodata siswa eksisting dari REST API Sispendik berdasarkan NIS
+     */
+    public function runSispendikSync(Request $request, SispendikSyncService $sispendikSyncService)
+    {
+        $validated = $request->validate([
+            'api_url' => 'nullable|url|max:255',
+            'api_key' => 'nullable|string|max:255',
+            'status' => 'nullable|in:aktif,nonaktif,lulus,pindah',
+        ]);
+
+        $result = $sispendikSyncService->syncBiodata(
+            $validated['api_url'] ?? null,
+            $validated['api_key'] ?? null,
+            $validated['status'] ?? null
+        );
 
         if ($result['success']) {
             return back()->with('success', $result['message']);

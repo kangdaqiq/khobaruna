@@ -41,4 +41,10 @@ return [
         'school_id' => env('SYNC_SCHOOL_ID', 6),
     ],
 
+    'sispendik' => [
+        'api_url' => env('SISPENDIK_API_URL', ''),
+        'api_key' => env('SISPENDIK_API_KEY', ''),
+        'timeout' => (int) env('SISPENDIK_API_TIMEOUT', 60),
+    ],
+
 ];

@@ -81,6 +81,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('sync', [SyncController::class, 'index'])->name('sync.index');
     Route::post('sync', [SyncController::class, 'run'])->name('sync.run');
     Route::post('sync-exam', [SyncController::class, 'runExamSync'])->name('sync.exam');
+    Route::post('sync-sispendik', [SyncController::class, 'runSispendikSync'])->name('sync.sispendik');
 });
 
 // Cetak Laporan Hasil Belajar (Rapor Siswa)

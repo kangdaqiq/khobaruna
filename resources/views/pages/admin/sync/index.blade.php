@@ -112,6 +112,90 @@
             </div>
         </div>
 
+        <!-- Panel Khusus Sinkronisasi Biodata Siswa dari Sispendik (REST API) -->
+        <div class="rounded-2xl border border-sky-200 bg-sky-50/40 p-6 shadow-theme-xs dark:border-sky-900/50 dark:bg-sky-950/20 mb-6" x-data="{ isSyncingSispendik: false }">
+            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-id-card text-sky-600 text-lg"></i>
+                            <span>Sinkronisasi Biodata Peserta Didik dari Sispendik (Update by NIS)</span>
+                        </h3>
+                        @if(!empty($sispendikStatus['connected']))
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                <span class="h-2 w-2 rounded-full bg-emerald-500"></span> API Online
+                            </span>
+                        @elseif(empty($sispendikStatus['configured']))
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                                <span class="h-2 w-2 rounded-full bg-amber-500"></span> Belum Dikonfigurasi
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/10 dark:text-rose-400">
+                                <span class="h-2 w-2 rounded-full bg-rose-500"></span> Tidak Terhubung
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                        Memperbarui biodata &amp; NISN siswa eksisting di E-Rapor dari REST API Sispendik berdasarkan <strong>NIS</strong>.
+                        Mode <strong>Update-Only</strong>: ID siswa, kelas, nilai, dan rekap absensi yang sudah diinput tidak akan berubah atau hilang.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                <div class="rounded-xl bg-white dark:bg-gray-900 p-3.5 border border-sky-100 dark:border-sky-900/30">
+                    <div class="text-[11px] font-semibold text-gray-400 uppercase">Siswa di Sispendik</div>
+                    <div class="text-lg font-bold text-gray-800 dark:text-white mt-0.5">
+                        {{ number_format($sispendikStatus['total_peserta_didik'] ?? 0) }} Peserta Didik
+                    </div>
+                </div>
+                <div class="rounded-xl bg-white dark:bg-gray-900 p-3.5 border border-sky-100 dark:border-sky-900/30">
+                    <div class="text-[11px] font-semibold text-gray-400 uppercase">NISN Terisi di E-Rapor</div>
+                    <div class="text-lg font-bold text-sky-600 dark:text-sky-400 mt-0.5">
+                        {{ number_format($localCounts['siswas_with_nisn'] ?? 0) }} / {{ number_format($localCounts['siswas'] ?? 0) }} Siswa
+                    </div>
+                </div>
+                <div class="rounded-xl bg-white dark:bg-gray-900 p-3.5 border border-sky-100 dark:border-sky-900/30">
+                    <div class="text-[11px] font-semibold text-gray-400 uppercase">Status Koneksi</div>
+                    <div class="text-xs font-medium text-gray-700 dark:text-gray-300 mt-1">
+                        {{ $sispendikStatus['message'] ?? 'Belum terhubung' }}
+                    </div>
+                </div>
+            </div>
+
+            <form action="{{ route('admin.sync.sispendik') }}" method="POST" @submit="isSyncingSispendik = true" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-4 border-t border-sky-100 dark:border-sky-900/40">
+                @csrf
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">URL API Sispendik (opsional, default .env):</label>
+                    <input type="url" name="api_url" value="{{ old('api_url', $sispendikStatus['api_url'] ?? '') }}" placeholder="https://sispendik.sekolah.sch.id"
+                        class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2 text-xs text-gray-800 dark:text-white focus:outline-hidden focus:border-sky-500">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">API Key / Token (opsional, default .env):</label>
+                    <input type="password" name="api_key" placeholder="{{ !empty($sispendikStatus['configured']) ? 'Terkonfigurasi di .env' : 'Masukkan API Key Sispendik' }}"
+                        class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2 text-xs text-gray-800 dark:text-white focus:outline-hidden focus:border-sky-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Filter Status:</label>
+                    <select name="status" class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2 text-xs text-gray-800 dark:text-white">
+                        <option value="">Semua Status</option>
+                        <option value="aktif">Aktif Saja</option>
+                        <option value="lulus">Lulus</option>
+                        <option value="pindah">Pindah</option>
+                        <option value="nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <button type="submit" :disabled="isSyncingSispendik"
+                        onclick="return confirm('Perbarui biodata & NISN siswa yang ada di E-Rapor dari Sispendik berdasarkan NIS? Nilai dan absensi tidak akan berubah.')"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-5 py-2.5 text-xs font-bold shadow-theme-sm transition disabled:opacity-50">
+                        <i class="fa-solid fa-rotate text-sm" :class="{ 'animate-spin': isSyncingSispendik }"></i>
+                        <span x-text="isSyncingSispendik ? 'Menyinkronkan Biodata...' : 'Update Biodata dari Sispendik'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
         <!-- Panel Khusus Sinkronisasi CBT Exam Web -->
         <div class="rounded-2xl border border-purple-200 bg-purple-50/40 p-6 shadow-theme-xs dark:border-purple-900/50 dark:bg-purple-950/20 mb-6">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
