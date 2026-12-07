@@ -331,12 +331,16 @@ class PenilaianController extends Controller
         $activeTahunAjaran = $school->tahun_ajaran ?? '2025/2026';
         $activeSemester = $school->semester ?? '2';
 
+        $targetType = $request->input('target_type');
+        $ujianId = ($targetType === 'harian' && $request->filled('ujian_id')) ? (int) $request->input('ujian_id') : null;
+        $sumatifIndex = ($targetType === 'harian' && $request->filled('sumatif_index')) ? (int) $request->input('sumatif_index') : null;
+
         $result = $examSyncService->syncScoresForClassSubject(
             $kelas->id,
             $mapel->id,
-            $request->input('target_type'),
-            $request->filled('ujian_id') ? (int) $request->input('ujian_id') : null,
-            $request->filled('sumatif_index') ? (int) $request->input('sumatif_index') : null,
+            $targetType,
+            $ujianId,
+            $sumatifIndex,
             $activeTahunAjaran,
             $activeSemester
         );

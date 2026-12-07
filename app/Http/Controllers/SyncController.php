@@ -20,61 +20,28 @@ class SyncController extends Controller
     /**
      * Tampilkan Halaman Pusat Sinkronisasi
      */
-    public function index(DataSyncService $syncService, ExamSyncService $examSyncService, SispendikSyncService $sispendikSyncService)
+    public function index(ExamSyncService $examSyncService, SispendikSyncService $sispendikSyncService)
     {
         // 1. Data Lokal E-Rapor
         $currentSchool = School::first();
         $localCounts = [
-            'gurus' => Guru::count(),
             'siswas' => Siswa::count(),
             'siswas_with_nisn' => Siswa::whereNotNull('nisn')->where('nisn', '!=', '')->count(),
-            'kelases' => Kelas::count(),
-            'mapels' => Mapel::count(),
-            'users' => User::count(),
         ];
 
-        // 2. Daftar Sekolah Sumber & Cek Koneksi DB Absen
-        $sourceDbStatus = false;
-        $sourceSchools = [];
-        $sourceCounts = [
-            'gurus' => 0,
-            'siswas' => 0,
-            'kelases' => 0,
-            'mapels' => 0,
-        ];
-
-        try {
-            $db = DB::connection('source_db');
-            $db->getPdo();
-            $sourceDbStatus = true;
-            $sourceSchools = $syncService->getSourceSchools();
-
-            $activeSchoolId = $currentSchool?->sync_id ?: (int) env('SYNC_SCHOOL_ID', 4);
-
-            $sourceCounts['gurus'] = $db->table('guru')->where('school_id', $activeSchoolId)->count();
-            $sourceCounts['siswas'] = $db->table('siswa')->where('school_id', $activeSchoolId)->count();
-            $sourceCounts['kelases'] = $db->table('kelas')->where('school_id', $activeSchoolId)->count();
-            $sourceCounts['mapels'] = $db->table('mapel')->where('school_id', $activeSchoolId)->count();
-        } catch (\Throwable $e) {
-            $sourceDbStatus = false;
-        }
-
-        // 3. Status Koneksi & Data Exam Web (CBT)
+        // 2. Status Koneksi & Data Exam Web (CBT)
         $examSummary = $examSyncService->getSasSummary($currentSchool?->id);
 
-        // 4. Status Koneksi REST API Sispendik (Biodata & NISN)
+        // 3. Status Koneksi Sispendik (Biodata & NISN)
         $sispendikStatus = $sispendikSyncService->checkConnection();
 
-        // 5. Riwayat Log Sinkronisasi
+        // 4. Riwayat Log Sinkronisasi
         $logs = SyncLog::latest()->take(10)->get();
 
         return view('pages.admin.sync.index', [
             'title' => 'Pusat Sinkronisasi Data - E-Rapor',
             'currentSchool' => $currentSchool,
             'localCounts' => $localCounts,
-            'sourceCounts' => $sourceCounts,
-            'sourceSchools' => $sourceSchools,
-            'sourceDbStatus' => $sourceDbStatus,
             'examSummary' => $examSummary,
             'sispendikStatus' => $sispendikStatus,
             'logs' => $logs,

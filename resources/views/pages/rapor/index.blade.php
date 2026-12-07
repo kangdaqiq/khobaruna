@@ -54,7 +54,7 @@
     },
 
     openIdentitasModal(data, url) {
-        this.identitasForm = Object.assign({
+        const normalized = Object.assign({
             nama: '', nis: '', nisn: '', tempat_lahir: '', tgl_lahir: '',
             jenis_kelamin: '', agama: '', status_keluarga: '', anak_ke: '',
             alamat: '', no_wa: '', sekolah_asal: '', diterima_di_kelas: '',
@@ -62,6 +62,17 @@
             wa_ortu: '', pekerjaan_ayah: '', pekerjaan_ibu: '', nama_wali: '',
             alamat_wali: '', telp_wali: '', pekerjaan_wali: ''
         }, data);
+
+        if (normalized.jenis_kelamin) {
+            const jk = normalized.jenis_kelamin.toLowerCase().trim();
+            if (jk === 'l' || jk === 'laki-laki' || jk === 'laki laki') {
+                normalized.jenis_kelamin = 'Laki-laki';
+            } else if (jk === 'p' || jk === 'perempuan') {
+                normalized.jenis_kelamin = 'Perempuan';
+            }
+        }
+
+        this.identitasForm = normalized;
         this.identitasActionUrl = url;
         this.modalIdentitas = true;
     },
@@ -362,10 +373,11 @@
 
     <!-- MODAL 1: Kelola Kokurikuler (P5) Massal Sesuai Panduan Kurikulum Merdeka -->
     @if($selectedKelas)
-        <div x-show="modalKokurikuler" x-cloak class="fixed inset-0 z-999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm"
-            @keydown.escape.window="modalKokurikuler = false">
-            <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
-                @click.outside="modalKokurikuler = false">
+        <template x-teleport="body">
+            <div x-show="modalKokurikuler" x-cloak class="fixed inset-0 z-999999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm" style="z-index: 999999;"
+                @keydown.escape.window="modalKokurikuler = false">
+                <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto" style="max-width: 42rem; max-height: 90vh;"
+                    @click.outside="modalKokurikuler = false">
                 
                 <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
                     <div class="flex items-center gap-2.5">
@@ -469,13 +481,15 @@
                 </form>
             </div>
         </div>
+        </template>
     @endif
 
     <!-- MODAL 2: Edit Catatan Walas, Kokurikuler (P5) & Kenaikan Per Siswa -->
-    <div x-show="modalCatatan" x-cloak class="fixed inset-0 z-999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm"
-        @keydown.escape.window="modalCatatan = false">
-        <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
-            @click.outside="modalCatatan = false">
+    <template x-teleport="body">
+        <div x-show="modalCatatan" x-cloak class="fixed inset-0 z-999999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm" style="z-index: 999999;"
+            @keydown.escape.window="modalCatatan = false">
+            <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto" style="max-width: 34rem; max-height: 90vh;"
+                @click.outside="modalCatatan = false">
             <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
                 <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                     <i class="fa-solid fa-comment-pen text-brand-600"></i>
@@ -532,32 +546,35 @@
                 </div>
             </form>
         </div>
-    </div>
+        </div>
+    </template>
 
     <!-- MODAL 3: Edit Identitas Murid (Pelengkap Rapor Halaman 3) -->
-    <div x-show="modalIdentitas" x-cloak class="fixed inset-0 z-999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm"
-        @keydown.escape.window="modalIdentitas = false">
-        <div class="w-full max-w-3xl rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
-            @click.outside="modalIdentitas = false">
-            <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                        <i class="fa-solid fa-id-card text-sm"></i>
+    <template x-teleport="body">
+        <div x-show="modalIdentitas" x-cloak class="fixed inset-0 z-999999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm" style="z-index: 999999;"
+            @keydown.escape.window="modalIdentitas = false">
+            <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden" style="max-width: 46rem; max-height: 88vh;"
+                @click.outside="modalIdentitas = false">
+                <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 px-6 py-4 shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                            <i class="fa-solid fa-id-card text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                Identitas Murid (Pelengkap Rapor): <span x-text="identitasForm.nama"></span>
+                            </h3>
+                            <p class="text-[11px] text-gray-400">Data ini dicetak pada halaman Cover &amp; Identitas Murid dokumen Pelengkap Rapor.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">
-                            Identitas Murid (Pelengkap Rapor): <span x-text="identitasForm.nama"></span>
-                        </h3>
-                        <p class="text-[11px] text-gray-400">Data ini dicetak pada halaman Cover &amp; Identitas Murid dokumen Pelengkap Rapor.</p>
-                    </div>
+                    <button type="button" @click="modalIdentitas = false" class="ml-3 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 text-sm transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
-                <button type="button" @click="modalIdentitas = false" class="text-gray-400 hover:text-gray-600 text-sm">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
 
-            <form :action="identitasActionUrl" method="POST" enctype="multipart/form-data" class="space-y-4">
-                @csrf
+                <form :action="identitasActionUrl" method="POST" enctype="multipart/form-data" class="flex flex-col flex-1 min-h-0">
+                    @csrf
+                    <div class="flex-1 overflow-y-auto px-6 py-4 space-y-4">
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -593,7 +610,7 @@
                         <select name="jenis_kelamin" x-model="identitasForm.jenis_kelamin"
                             class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
                             <option value="">-- Pilih --</option>
-                            <option value="Laki-Laki">Laki-Laki</option>
+                            <option value="Laki-laki">Laki-laki</option>
                             <option value="Perempuan">Perempuan</option>
                         </select>
                     </div>
@@ -710,16 +727,19 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
-                    <button type="button" @click="modalIdentitas = false" class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                        Batal
-                    </button>
-                    <button type="submit" class="rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2 text-xs font-semibold text-white transition">
-                        Simpan Identitas Murid
-                    </button>
-                </div>
-            </form>
+                    </div>
+
+                    <div class="flex justify-end gap-2.5 px-6 py-3.5 border-t border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900 shrink-0">
+                        <button type="button" @click="modalIdentitas = false" class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                            Batal
+                        </button>
+                        <button type="submit" class="rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2 text-xs font-semibold text-white transition">
+                            Simpan Identitas Murid
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
+    </template>
 </div>
 @endsection

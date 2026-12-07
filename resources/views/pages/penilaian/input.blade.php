@@ -658,146 +658,170 @@
     </form>
 
     <!-- MODAL: Tarik Nilai dari CBT Exam Web (SAS, STS, atau Asesmen Harian) -->
-    <div x-show="modalSyncCbt" x-cloak class="fixed inset-0 z-999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm"
-        @keydown.escape.window="modalSyncCbt = false">
-        <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-5 max-h-[90vh] overflow-y-auto"
-            @click.outside="modalSyncCbt = false">
-            <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400">
-                        <i class="fa-solid fa-cloud-arrow-down text-base"></i>
+    <template x-teleport="body">
+        <div x-show="modalSyncCbt" x-cloak class="fixed inset-0 z-999999 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm" style="z-index: 999999;"
+            @keydown.escape.window="modalSyncCbt = false">
+            <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-theme-xl border border-gray-200 dark:border-gray-800 p-6 space-y-5 max-h-[90vh] overflow-y-auto" style="max-width: 34rem; max-height: 90vh;"
+                @click.outside="modalSyncCbt = false">
+                <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400">
+                            <i class="fa-solid fa-cloud-arrow-down text-base"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">
+                                Tarik Nilai dari CBT Exam Web
+                            </h3>
+                            <p class="text-[11px] text-gray-400">Pilih jenis asesmen dan tujuan kolom nilai di E-Rapor</p>
+                        </div>
                     </div>
+                    <button type="button" @click="modalSyncCbt = false" class="text-gray-400 hover:text-gray-600 text-sm">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form action="{{ route('penilaian.sync-cbt', [$kelas->id, $mapel->id]) }}" method="POST" class="space-y-4">
+                    @csrf
+
+                    <!-- 1. Pilihan Target Kolom Penilaian -->
                     <div>
-                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">
-                            Tarik Nilai dari CBT Exam Web
-                        </h3>
-                        <p class="text-[11px] text-gray-400">Pilih jenis asesmen dan tujuan kolom nilai di E-Rapor</p>
-                    </div>
-                </div>
-                <button type="button" @click="modalSyncCbt = false" class="text-gray-400 hover:text-gray-600 text-sm">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form action="{{ route('penilaian.sync-cbt', [$kelas->id, $mapel->id]) }}" method="POST" class="space-y-4">
-                @csrf
-
-                <!-- 1. Pilihan Target Kolom Penilaian -->
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                        Pilih Target Penilaian di E-Rapor:
-                    </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                        <!-- Target SAS -->
-                        <label class="flex flex-col p-3 rounded-xl border cursor-pointer transition"
-                            :class="syncTargetType === 'sas' ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/20 text-purple-900 dark:text-purple-200' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 text-gray-700 dark:text-gray-300'">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="font-bold">SAS / UAS</span>
-                                <input type="radio" name="target_type" value="sas" x-model="syncTargetType" class="text-purple-600 focus:ring-purple-500">
-                            </div>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400 leading-tight">Asesmen Akhir Semester</span>
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                            Pilih Target Penilaian di E-Rapor:
                         </label>
-
-                        <!-- Target STS -->
-                        <label class="flex flex-col p-3 rounded-xl border cursor-pointer transition"
-                            :class="syncTargetType === 'sts' ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 text-amber-900 dark:text-amber-200' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 text-gray-700 dark:text-gray-300'">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="font-bold">STS / UTS</span>
-                                <input type="radio" name="target_type" value="sts" x-model="syncTargetType" class="text-amber-600 focus:ring-amber-500">
-                            </div>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400 leading-tight">Sumatif Tengah Semester</span>
-                        </label>
-
-                        <!-- Target Harian -->
-                        <label class="flex flex-col p-3 rounded-xl border cursor-pointer transition"
-                            :class="syncTargetType === 'harian' ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-950/20 text-blue-900 dark:text-blue-200' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 text-gray-700 dark:text-gray-300'">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="font-bold">Sumatif Harian</span>
-                                <input type="radio" name="target_type" value="harian" x-model="syncTargetType" class="text-blue-600 focus:ring-blue-500">
-                            </div>
-                            <span class="text-[10px] text-gray-500 dark:text-gray-400 leading-tight">Kuis / Ulangan Harian (TP)</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- 2. Opsi Pemilihan Kolom Sumatif (Jika Target Harian) -->
-                <div x-show="syncTargetType === 'harian'" class="p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 space-y-2">
-                    <label class="block text-xs font-semibold text-blue-900 dark:text-blue-200">
-                        Masukkan ke Kolom Sumatif Ke:
-                    </label>
-                    <select name="sumatif_index" x-model.number="syncSumatifIndex"
-                        class="w-full rounded-xl border border-blue-200 dark:border-blue-700 bg-white dark:bg-gray-800 px-3 py-2 text-xs font-semibold text-gray-800 dark:text-white focus:outline-hidden">
-                        <template x-for="i in jumlahSumatif" :key="i">
-                            <option :value="i" x-text="'Sumatif ' + i + (tpsList[i-1] ? ' (' + (tpsList[i-1].ringkasan_materi || tpsList[i-1].kode_tp) + ')' : '')"></option>
-                        </template>
-                    </select>
-                    <p class="text-[10px] text-blue-700 dark:text-blue-300">
-                        Nilai dari CBT akan langsung mengisi kolom sumatif terpilih dan memperbarui Rata-rata Harian & Nilai Akhir secara otomatis.
-                    </p>
-                </div>
-
-                <!-- 3. Pilihan Ujian Spesifik di CBT (Optional / Auto) -->
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center justify-between">
-                        <span>Pilih Pelaksanaan Ujian di CBT:</span>
-                        <span class="text-[10px] text-gray-400 font-normal">Opsional (Default: Otomatis)</span>
-                    </label>
-
-                    @if(!empty($cbtExams) && count($cbtExams) > 0)
-                        <div class="space-y-1.5 max-h-48 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-800 p-2 bg-gray-50/50 dark:bg-gray-800/30">
-                            <!-- Opsi Otomatis -->
-                            <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-white dark:hover:bg-gray-800 cursor-pointer text-xs border border-transparent transition"
-                                :class="syncUjianId === '' ? 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-xs' : ''">
-                                <input type="radio" name="ujian_id" value="" x-model="syncUjianId" class="text-purple-600 focus:ring-purple-500">
-                                <div>
-                                    <div class="font-semibold text-gray-800 dark:text-white">Otomatis Deteksi Ujian Paling Relevan</div>
-                                    <div class="text-[10px] text-gray-400">Sistem otomatis mencocokkan tipe ujian dan kode mapel</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                            <!-- Target SAS -->
+                            <label class="flex flex-col p-3 rounded-xl border cursor-pointer transition"
+                                :class="syncTargetType === 'sas' ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/20 text-purple-900 dark:text-purple-200' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 text-gray-700 dark:text-gray-300'">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-bold">SAS / UAS</span>
+                                    <input type="radio" name="target_type" value="sas" x-model="syncTargetType" @change="syncUjianId = ''" class="text-purple-600 focus:ring-purple-500">
                                 </div>
+                                <span class="text-[10px] text-gray-500 dark:text-gray-400 leading-tight">Asesmen Akhir Semester</span>
                             </label>
 
-                            @foreach($cbtExams as $exam)
+                            <!-- Target STS -->
+                            <label class="flex flex-col p-3 rounded-xl border cursor-pointer transition"
+                                :class="syncTargetType === 'sts' ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 text-amber-900 dark:text-amber-200' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 text-gray-700 dark:text-gray-300'">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-bold">STS / UTS</span>
+                                    <input type="radio" name="target_type" value="sts" x-model="syncTargetType" @change="syncUjianId = ''" class="text-amber-600 focus:ring-amber-500">
+                                </div>
+                                <span class="text-[10px] text-gray-500 dark:text-gray-400 leading-tight">Sumatif Tengah Semester</span>
+                            </label>
+
+                            <!-- Target Harian -->
+                            <label class="flex flex-col p-3 rounded-xl border cursor-pointer transition"
+                                :class="syncTargetType === 'harian' ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-950/20 text-blue-900 dark:text-blue-200' : 'border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 text-gray-700 dark:text-gray-300'">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="font-bold">Sumatif Harian</span>
+                                    <input type="radio" name="target_type" value="harian" x-model="syncTargetType" class="text-blue-600 focus:ring-blue-500">
+                                </div>
+                                <span class="text-[10px] text-gray-500 dark:text-gray-400 leading-tight">Kuis / Ulangan Harian (TP)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Info Otomatis untuk SAS / STS -->
+                    <div x-show="syncTargetType === 'sas' || syncTargetType === 'sts'" class="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/40 p-3.5 text-xs text-gray-600 dark:text-gray-300 flex items-start gap-2.5">
+                        <i class="fa-solid fa-wand-magic-sparkles text-purple-500 mt-0.5 shrink-0"></i>
+                        <div>
+                            <div class="font-semibold text-gray-800 dark:text-white">Deteksi Ujian Otomatis</div>
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                                Sistem otomatis mencocokkan nilai <strong x-text="syncTargetType === 'sas' ? 'SAS / UAS' : 'STS / UTS'"></strong> dari CBT untuk siswa kelas <strong>{{ $kelas->nama_kelas }}</strong> dan mapel <strong>{{ $mapel->nama_mapel }}</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 2. Opsi Pemilihan Kolom Sumatif (Khusus Target Harian) -->
+                    <div x-show="syncTargetType === 'harian'" class="p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 space-y-2">
+                        <label class="block text-xs font-semibold text-blue-900 dark:text-blue-200">
+                            Masukkan ke Kolom Sumatif Ke:
+                        </label>
+                        <select name="sumatif_index" x-model.number="syncSumatifIndex" :disabled="syncTargetType !== 'harian'"
+                            class="w-full rounded-xl border border-blue-200 dark:border-blue-700 bg-white dark:bg-gray-800 px-3 py-2 text-xs font-semibold text-gray-800 dark:text-white focus:outline-hidden">
+                            <template x-for="i in jumlahSumatif" :key="i">
+                                <option :value="i" x-text="'Sumatif ' + i + (tpsList[i-1] ? ' (' + (tpsList[i-1].ringkasan_materi || tpsList[i-1].kode_tp) + ')' : '')"></option>
+                            </template>
+                        </select>
+                        <p class="text-[10px] text-blue-700 dark:text-blue-300">
+                            Nilai dari CBT akan langsung mengisi kolom sumatif terpilih dan memperbarui Rata-rata Harian &amp; Nilai Akhir secara otomatis.
+                        </p>
+                    </div>
+
+                    <!-- 3. Pilihan Ujian Spesifik di CBT (Khusus Ulangan / Sumatif Harian) -->
+                    <div x-show="syncTargetType === 'harian'">
+                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center justify-between">
+                            <span>Pilih Pelaksanaan Ulangan Harian di CBT:</span>
+                            <span class="text-[10px] text-gray-400 font-normal">Opsional (Default: Otomatis)</span>
+                        </label>
+
+                        @php
+                            $harianExams = collect($cbtExams ?? [])->filter(function ($ex) {
+                                $tipe = strtolower((string) ($ex['tipe_ujian'] ?? ''));
+                                $code = strtoupper((string) ($ex['exam_id'] ?? ''));
+                                return !in_array($tipe, ['asesmen_akhir_semester', 'asesmen_tengah_semester'], true)
+                                    && !str_starts_with($code, 'SAS-')
+                                    && !str_starts_with($code, 'STS-')
+                                    && !str_starts_with($code, 'PTS-');
+                            })->values();
+                            $selectableHarianExams = $harianExams->isNotEmpty() ? $harianExams : collect($cbtExams ?? []);
+                        @endphp
+
+                        @if($selectableHarianExams->isNotEmpty())
+                            <div class="space-y-1.5 max-h-48 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-800 p-2 bg-gray-50/50 dark:bg-gray-800/30">
+                                <!-- Opsi Otomatis -->
                                 <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-white dark:hover:bg-gray-800 cursor-pointer text-xs border border-transparent transition"
-                                    :class="syncUjianId == '{{ $exam['id'] }}' ? 'bg-white dark:bg-gray-800 border-purple-300 dark:border-purple-700 shadow-xs' : ''">
-                                    <input type="radio" name="ujian_id" value="{{ $exam['id'] }}" x-model="syncUjianId" class="text-purple-600 focus:ring-purple-500">
-                                    <div class="flex-1 min-w-0">
-                                        <div class="flex items-center justify-between">
-                                            <span class="font-semibold text-gray-800 dark:text-white truncate">{{ $exam['nama_ujian'] }}</span>
-                                            <span class="rounded px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase
-                                                {{ $exam['tipe_ujian'] === 'asesmen_akhir_semester' ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300' : ($exam['tipe_ujian'] === 'asesmen_harian' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300') }}">
-                                                {{ $exam['tipe_ujian'] }}
-                                            </span>
-                                        </div>
-                                        <div class="flex items-center gap-2 text-[10px] text-gray-400 mt-0.5 font-mono">
-                                            <span>ID: {{ $exam['exam_id'] }}</span>
-                                            <span>•</span>
-                                            <span>{{ $exam['tanggal'] ?: 'Tanggal belum diisi' }}</span>
-                                            <span>•</span>
-                                            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ $exam['jumlah_peserta_selesai'] }} Siswa Selesai</span>
-                                        </div>
+                                    :class="syncUjianId === '' ? 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 shadow-xs' : ''">
+                                    <input type="radio" name="ujian_id" value="" x-model="syncUjianId" :disabled="syncTargetType !== 'harian'" class="text-blue-600 focus:ring-blue-500">
+                                    <div>
+                                        <div class="font-semibold text-gray-800 dark:text-white">Otomatis Deteksi Ulangan Harian Terbaru</div>
+                                        <div class="text-[10px] text-gray-400">Sistem otomatis mencocokkan asesmen harian untuk mapel ini</div>
                                     </div>
                                 </label>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="rounded-xl border border-dashed border-gray-200 dark:border-gray-700 p-3 text-center text-xs text-gray-400">
-                            <i class="fa-solid fa-circle-info text-gray-300 mb-1 block text-sm"></i>
-                            Sistem akan secara otomatis mendeteksi ujian yang cocok di database CBT untuk mata pelajaran ini.
-                        </div>
-                    @endif
-                </div>
 
-                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
-                    <button type="button" @click="modalSyncCbt = false" class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                        Batal
-                    </button>
-                    <button type="submit" class="rounded-xl bg-purple-600 hover:bg-purple-700 px-5 py-2 text-xs font-semibold text-white shadow-theme-xs transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-cloud-arrow-down text-xs"></i>
-                        <span>Mulai Tarik Nilai CBT</span>
-                    </button>
-                </div>
-            </form>
+                                @foreach($selectableHarianExams as $exam)
+                                    <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-white dark:hover:bg-gray-800 cursor-pointer text-xs border border-transparent transition"
+                                        :class="syncUjianId == '{{ $exam['id'] }}' ? 'bg-white dark:bg-gray-800 border-blue-300 dark:border-blue-700 shadow-xs' : ''">
+                                        <input type="radio" name="ujian_id" value="{{ $exam['id'] }}" x-model="syncUjianId" :disabled="syncTargetType !== 'harian'" class="text-blue-600 focus:ring-blue-500">
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-semibold text-gray-800 dark:text-white truncate">{{ $exam['nama_ujian'] }}</span>
+                                                <span class="rounded px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                                                    {{ $exam['tipe_ujian'] }}
+                                                </span>
+                                            </div>
+                                            <div class="flex items-center gap-2 text-[10px] text-gray-400 mt-0.5 font-mono">
+                                                <span>ID: {{ $exam['exam_id'] }}</span>
+                                                <span>•</span>
+                                                <span>{{ $exam['tanggal'] ?: 'Tanggal belum diisi' }}</span>
+                                                <span>•</span>
+                                                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ $exam['jumlah_peserta_selesai'] }} Siswa Selesai</span>
+                                            </div>
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="rounded-xl border border-dashed border-gray-200 dark:border-gray-700 p-3 text-center text-xs text-gray-400">
+                                <i class="fa-solid fa-circle-info text-gray-300 mb-1 block text-sm"></i>
+                                Belum ada daftar pelaksanaan ulangan harian di CBT untuk mata pelajaran ini.
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
+                        <button type="button" @click="modalSyncCbt = false" class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                            Batal
+                        </button>
+                        <button type="submit" class="rounded-xl bg-purple-600 hover:bg-purple-700 px-5 py-2 text-xs font-semibold text-white shadow-theme-xs transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-cloud-arrow-down text-xs"></i>
+                            <span>Mulai Tarik Nilai CBT</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
+    </template>
 
 </div>
 @endsection

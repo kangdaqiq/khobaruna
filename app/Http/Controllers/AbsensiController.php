@@ -62,7 +62,7 @@ class AbsensiController extends Controller
     /**
      * Tampilkan Rekapitulasi Absensi Siswa & Panel Sinkronisasi Semester
      */
-    public function index(Request $request, AbsensiSyncService $syncService)
+    public function index(Request $request)
     {
         $school = School::first();
         if (!$school) {
@@ -77,9 +77,6 @@ class AbsensiController extends Controller
         $semester = $request->input('semester', $defaultSemester);
         $selectedKelasId = $request->input('kelas_id');
         $search = $request->input('q');
-
-        // Cek status koneksi backend web absen via API
-        $apiStatus = $syncService->checkApiConnection();
 
         // Inisialisasi query rekap absensi
         $query = AbsensiSiswa::with(['siswa', 'kelas'])
@@ -147,7 +144,6 @@ class AbsensiController extends Controller
             'tahunAjaran' => $tahunAjaran,
             'semester' => $semester,
             'search' => $search,
-            'apiStatus' => $apiStatus,
             'stats' => $stats,
             'defaultStartDate' => $defaultStartDate,
             'defaultEndDate' => $defaultEndDate,

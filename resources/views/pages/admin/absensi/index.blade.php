@@ -57,7 +57,7 @@
                 <span>Rekapitulasi Absensi Siswa</span>
             </h1>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Sinkronisasi data rekap absensi 1 semester (Total Masuk, Sakit, Izin, Alpha, dan Bolos) langsung dari <strong>Backend Web Absensi</strong> via REST API.
+                Rekapitulasi data kehadiran siswa 1 semester (Total Masuk, Sakit, Izin, Alpha, dan Bolos).
             </p>
         </div>
 
@@ -93,40 +93,6 @@
             <span>{{ session('error') }}</span>
         </div>
     @endif
-
-    <!-- Status Koneksi Backend API -->
-    <div class="rounded-2xl border p-4 shadow-theme-xs transition {{ $apiStatus['connected'] ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/20' : 'border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-950/20' }}">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
-            <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl flex items-center justify-center {{ $apiStatus['connected'] ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400' }}">
-                    <i class="fa-solid {{ $apiStatus['connected'] ? 'fa-plug-circle-check' : 'fa-plug-circle-xmark' }} text-sm"></i>
-                </div>
-                <div>
-                    <div class="font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                        <span>Jalur Integrasi: Backend REST API Web Absen</span>
-                        @if($apiStatus['connected'])
-                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Online & Terhubung
-                            </span>
-                        @else
-                            <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                                <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span> Offline
-                            </span>
-                        @endif
-                    </div>
-                    <p class="text-gray-500 dark:text-gray-400 mt-0.5">
-                        Endpoint: <code class="font-mono bg-white/80 dark:bg-gray-800 px-1.5 py-0.5 rounded text-[11px]">{{ $apiStatus['api_url'] }}</code>
-                        @if($apiStatus['connected'])
-                            • Layanan: <strong>{{ $apiStatus['server_name'] }}</strong> (Akses Terisolasi Tanpa Direct DB)
-                        @endif
-                    </p>
-                </div>
-            </div>
-            <div class="text-end">
-                <span class="text-[11px] text-gray-400">Sinkronisasi Data Murni Rekapitulasi</span>
-            </div>
-        </div>
-    </div>
 
     <!-- Panel Kontrol: Form Penentuan Rentang 1 Semester & Sinkronisasi -->
     <div class="rounded-2xl border border-brand-200 bg-white p-5 shadow-theme-xs dark:border-brand-900/40 dark:bg-gray-900">
