@@ -39,7 +39,7 @@ class Guru extends Model
 
     public function kelasWali()
     {
-        return $this->hasOne(Kelas::class, 'wali_kelas_id');
+        return $this->hasMany(Kelas::class, 'wali_kelas_id');
     }
 
     public function guruMapelKelas()

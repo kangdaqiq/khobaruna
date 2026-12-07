@@ -103,8 +103,11 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     @if($g->is_wali_kelas)
+                                        @php
+                                            $kelasWaliNames = $g->kelasWali->pluck('nama_kelas')->filter()->join(', ');
+                                        @endphp
                                         <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-                                            Wali Kelas {{ $g->kelasWali->nama_kelas ?? '' }}
+                                            Wali Kelas {{ $kelasWaliNames }}
                                         </span>
                                     @else
                                         <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">

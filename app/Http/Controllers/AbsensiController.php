@@ -149,6 +149,7 @@ class AbsensiController extends Controller
             'defaultEndDate' => $defaultEndDate,
             'rekapList' => $rekapList,
             'isWaliKelas' => $ctx['isWaliKelas'],
+            'canSyncAbsensi' => $ctx['user']->role === User::ROLE_ADMIN,
             'waliKelasRecords' => $ctx['waliKelasRecords'],
             'currentUser' => $ctx['user'],
             'currentGuru' => $ctx['guru'],
@@ -170,22 +171,11 @@ class AbsensiController extends Controller
 
         $ctx = $this->getAuthorizedUserContext();
 
-        $requestedKelasId = $request->input('kelas_id');
-
-        // Walas hanya dapat menyinkronkan data untuk kelas binaannya
-        if ($ctx['isWaliKelas']) {
-            if (empty($ctx['waliKelasIds'])) {
-                abort(403, 'Akses ditolak: Anda belum memiliki rombel binaan wali kelas.');
-            }
-
-            if ($requestedKelasId && !in_array($requestedKelasId, $ctx['waliKelasIds'])) {
-                abort(403, 'Akses ditolak: Anda hanya dapat menyinkronkan data absensi untuk kelas yang Anda walikan.');
-            }
-
-            $targetKelasId = $requestedKelasId ?: $ctx['waliKelasIds'][0];
-        } else {
-            $targetKelasId = $requestedKelasId;
+        if ($ctx['user']->role !== User::ROLE_ADMIN) {
+            abort(403, 'Akses ditolak: Hanya Administrator yang dapat menarik rekap absensi.');
         }
+
+        $targetKelasId = $request->input('kelas_id');
 
         $school = School::first();
         $activeSem = $school?->semester ?? '2';

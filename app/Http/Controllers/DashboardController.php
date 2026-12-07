@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AbsensiSiswa;
 use App\Models\Guru;
 use App\Models\GuruMapelKelas;
 use App\Models\Kelas;
 use App\Models\Mapel;
+use App\Models\Nilai;
 use App\Models\School;
 use App\Models\Siswa;
 use App\Models\SyncLog;
@@ -88,18 +90,164 @@ class DashboardController extends Controller
     /**
      * 3. Dashboard Wali Kelas
      */
-    public function waliKelas()
+    public function waliKelas(Request $request)
     {
         $user = Auth::user();
-        $guru = $user?->guru ?? Guru::where('is_wali_kelas', true)->first();
-        $kelas = $guru?->kelasWali ?? Kelas::first();
-        $siswas = $kelas ? Siswa::where('kelas_id', $kelas->id)->take(15)->get() : collect([]);
+        $school = School::first();
+        $tahunAjaran = $school->tahun_ajaran ?? '2025/2026';
+        $rawSemester = $school->semester ?? '2';
+        $isGenap = ($rawSemester == '2' || strtolower((string) $rawSemester) === 'genap');
+        $semesterLabel = $isGenap ? 'Genap' : 'Ganjil';
+        $semesterVariants = $isGenap ? ['2', 'Genap'] : ['1', 'Ganjil'];
+
+        $guru = $user?->guru;
+        if (!$guru && $user) {
+            $guru = Guru::where('user_id', $user->id)->first();
+            if (!$guru && $user->email) {
+                $guru = Guru::where('email', $user->email)->first();
+            }
+        }
+        if (!$guru && $user && in_array($user->role, [User::ROLE_ADMIN, User::ROLE_WAKA_KURIKULUM], true)) {
+            $guru = Guru::where('is_wali_kelas', true)->first();
+        }
+
+        // Ambil SEMUA kelas binaan guru (mendukung 1 guru mengampu 2+ kelas)
+        $kelasList = $guru
+            ? Kelas::where(function ($q) use ($guru) {
+                $q->where('wali_kelas_id', $guru->id)
+                    ->orWhere('wali_kelas_nama', $guru->nama);
+            })
+                ->withCount('siswas')
+                ->orderBy('tingkat')
+                ->orderBy('nama_kelas')
+                ->get()
+            : collect();
+
+        if ($kelasList->isEmpty() && $user && in_array($user->role, [User::ROLE_ADMIN, User::ROLE_WAKA_KURIKULUM], true)) {
+            $kelasList = Kelas::withCount('siswas')->orderBy('tingkat')->orderBy('nama_kelas')->take(1)->get();
+        }
+
+        $selectedKelasId = $request->query('kelas_id');
+        $kelas = ($selectedKelasId ? $kelasList->firstWhere('id', (int) $selectedKelasId) : null)
+            ?? $kelasList->first();
+
+        $siswas = collect();
+        $totalMapel = 0;
+        $persenKehadiran = null;
+        $jumlahSiswaAdaAbsensi = 0;
+        $catatanTerisi = 0;
+        $siswaNilaiLengkap = 0;
+        $totalSlotNilai = 0;
+        $totalNilaiTerisi = 0;
+
+        if ($kelas) {
+            $siswas = Siswa::where('kelas_id', $kelas->id)->orderBy('nama')->get();
+            $siswaIds = $siswas->pluck('id');
+
+            $mapelIds = $kelas->guruMapelKelas()->pluck('mapel_id')->unique()->values();
+            $totalMapel = $mapelIds->count();
+
+            $nilaiQuery = Nilai::where('kelas_id', $kelas->id)
+                ->whereIn('siswa_id', $siswaIds)
+                ->where('tahun_ajaran', $tahunAjaran)
+                ->whereIn('semester', $semesterVariants)
+                ->whereNotNull('nilai_akhir');
+
+            if ($mapelIds->isNotEmpty()) {
+                $nilaiQuery->whereIn('mapel_id', $mapelIds);
+            }
+
+            $nilaiBySiswa = $nilaiQuery->get()->groupBy('siswa_id');
+
+            $absensiBySiswa = AbsensiSiswa::where('kelas_id', $kelas->id)
+                ->whereIn('siswa_id', $siswaIds)
+                ->where('tahun_ajaran', $tahunAjaran)
+                ->whereIn('semester', $semesterVariants)
+                ->get()
+                ->keyBy('siswa_id');
+
+            $totalMasuk = $absensiBySiswa->sum('masuk');
+            $totalHari = $absensiBySiswa->sum('total_hari');
+            $jumlahSiswaAdaAbsensi = $absensiBySiswa->where('total_hari', '>', 0)->count();
+            if ($totalHari > 0) {
+                $persenKehadiran = round(($totalMasuk / $totalHari) * 100, 1);
+            }
+
+            $catatanTerisi = $absensiBySiswa
+                ->filter(fn ($a) => !empty(trim((string) $a->catatan_wali_kelas)))
+                ->count();
+
+            $totalSlotNilai = $siswas->count() * $totalMapel;
+
+            foreach ($siswas as $s) {
+                $siswaNilais = $nilaiBySiswa->get($s->id, collect());
+                $terisi = $siswaNilais->pluck('mapel_id')->unique()->count();
+                $totalNilaiTerisi += $terisi;
+
+                $s->nilai_terisi = $terisi;
+                $s->total_mapel = $totalMapel;
+                $s->rata_rata_nilai = $siswaNilais->isNotEmpty()
+                    ? round((float) $siswaNilais->avg('nilai_akhir'), 1)
+                    : null;
+                $s->absensi_rekap = $absensiBySiswa->get($s->id);
+
+                if ($totalMapel === 0) {
+                    $s->status_nilai = 'belum_ada_mapel';
+                } elseif ($terisi === 0) {
+                    $s->status_nilai = 'belum_dinilai';
+                } elseif ($terisi < $totalMapel) {
+                    $s->status_nilai = 'proses';
+                } else {
+                    $s->status_nilai = 'lengkap';
+                    $siswaNilaiLengkap++;
+                }
+            }
+        }
+
+        $totalSiswa = $siswas->count();
+        $persenNilai = $totalSlotNilai > 0 ? (int) round(($totalNilaiTerisi / $totalSlotNilai) * 100) : 0;
+
+        if ($totalSiswa === 0 || $totalMapel === 0) {
+            $statusRaporLabel = 'Belum Ada Mapel';
+            $statusRaporTone = 'gray';
+            $statusRaporSub = 'Belum ada pembagian mapel di kelas ini';
+        } elseif ($siswaNilaiLengkap === $totalSiswa && $catatanTerisi === $totalSiswa) {
+            $statusRaporLabel = 'Siap Cetak';
+            $statusRaporTone = 'emerald';
+            $statusRaporSub = 'Seluruh nilai & catatan sudah lengkap';
+        } elseif ($siswaNilaiLengkap === $totalSiswa) {
+            $statusRaporLabel = 'Nilai Lengkap';
+            $statusRaporTone = 'indigo';
+            $statusRaporSub = 'Tinggal melengkapi catatan wali kelas';
+        } elseif ($totalNilaiTerisi > 0) {
+            $statusRaporLabel = "Proses ({$persenNilai}%)";
+            $statusRaporTone = 'amber';
+            $statusRaporSub = "{$siswaNilaiLengkap} dari {$totalSiswa} siswa nilainya lengkap";
+        } else {
+            $statusRaporLabel = 'Belum Dinilai';
+            $statusRaporTone = 'rose';
+            $statusRaporSub = "0 dari {$totalMapel} mapel terisi";
+        }
 
         return view('pages.dashboard.wali-kelas', [
             'title' => 'Dashboard Wali Kelas - E-Rapor',
+            'school' => $school,
+            'tahunAjaran' => $tahunAjaran,
+            'rawSemester' => $rawSemester,
+            'semesterLabel' => $semesterLabel,
             'guru' => $guru,
+            'kelasList' => $kelasList,
             'kelas' => $kelas,
             'siswas' => $siswas,
+            'totalMapel' => $totalMapel,
+            'persenKehadiran' => $persenKehadiran,
+            'jumlahSiswaAdaAbsensi' => $jumlahSiswaAdaAbsensi,
+            'catatanTerisi' => $catatanTerisi,
+            'siswaNilaiLengkap' => $siswaNilaiLengkap,
+            'totalSiswaBinaanSemuaKelas' => $kelasList->sum('siswas_count'),
+            'statusRaporLabel' => $statusRaporLabel,
+            'statusRaporTone' => $statusRaporTone,
+            'statusRaporSub' => $statusRaporSub,
         ]);
     }
 

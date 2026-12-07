@@ -94,6 +94,7 @@
         </div>
     @endif
 
+    @if(!empty($canSyncAbsensi))
     <!-- Panel Kontrol: Form Penentuan Rentang 1 Semester & Sinkronisasi -->
     <div class="rounded-2xl border border-brand-200 bg-white p-5 shadow-theme-xs dark:border-brand-900/40 dark:bg-gray-900">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3 mb-4">
@@ -181,6 +182,7 @@
             <input type="hidden" name="semester" value="{{ $semester }}">
         </form>
     </div>
+    @endif
 
     <!-- Summary Metrics -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
@@ -388,7 +390,11 @@
                                     <i class="fa-solid fa-calendar-xmark text-4xl mb-3 text-gray-300 dark:text-gray-700"></i>
                                     <div class="font-bold text-gray-700 dark:text-gray-300 text-sm">Belum Ada Data Rekap Absensi</div>
                                     <p class="text-xs text-gray-400 mt-1">
-                                        Tentukan rentang tanggal 1 semester di atas, lalu klik <strong>Tarik Rekap Absensi</strong> untuk mengambil data dari backend web absen.
+                                        @if(!empty($canSyncAbsensi))
+                                            Tentukan rentang tanggal 1 semester di atas, lalu klik <strong>Tarik Rekap Absensi</strong> untuk mengambil data kehadiran.
+                                        @else
+                                            Data rekap absensi belum ditarik oleh Administrator.
+                                        @endif
                                     </p>
                                 </div>
                             </td>
@@ -406,8 +412,9 @@
     </div>
 
     <!-- Modal Koreksi Manual Rekap Absensi Siswa -->
-    <div x-show="isEditOpen" x-cloak class="fixed inset-0 z-999 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
-        <div @click.away="isEditOpen = false" class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 p-6 shadow-theme-xl border border-gray-200 dark:border-gray-800">
+    <template x-teleport="body">
+        <div x-show="isEditOpen" x-cloak class="fixed inset-0 z-999999 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs" style="z-index: 999999;">
+            <div @click.away="isEditOpen = false" class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 p-6 shadow-theme-xl border border-gray-200 dark:border-gray-800" style="max-width: 32rem;">
             <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3 mb-4">
                 <h3 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
                     <i class="fa-solid fa-pen-to-square text-brand-500"></i>
@@ -519,7 +526,8 @@
                 </div>
             </form>
         </div>
-    </div>
+        </div>
+    </template>
 </div>
 @endsection
 
