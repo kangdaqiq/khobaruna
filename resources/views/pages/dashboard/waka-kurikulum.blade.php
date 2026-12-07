@@ -2,9 +2,6 @@
 
 @section('content')
     <div class="mx-auto max-w-(--breakpoint-2xl) p-4 md:p-6">
-        <!-- Role Switcher Banner -->
-        <x-common.role-switcher-banner />
-
         <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-gray-800 dark:text-white">Dashboard Waka Kurikulum</h1>

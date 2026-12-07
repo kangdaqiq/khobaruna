@@ -161,15 +161,20 @@ class AbsensiSyncService
                     continue;
                 }
 
-                $masuk = (int) ($item['masuk'] ?? 0);
+                $rawMasuk = (int) ($item['masuk'] ?? 0);
                 $hadir = (int) ($item['hadir'] ?? 0);
                 $terlambat = (int) ($item['terlambat'] ?? 0);
                 $izin = (int) ($item['izin'] ?? 0);
                 $sakit = (int) ($item['sakit'] ?? 0);
-                $alpha = (int) ($item['alpha'] ?? 0);
-                $bolos = (int) ($item['bolos'] ?? 0);
-                $totalHari = (int) ($item['total_hari'] ?? ($masuk + $izin + $sakit + $alpha + $bolos));
+                $rawAlpha = (int) ($item['alpha'] ?? 0);
+                $rawBolos = (int) ($item['bolos'] ?? 0);
 
+                // Penyesuaian sementara saat tarik absensi: bolos diikutkan masuk, alpha dikurangi 5 hari
+                $masuk = $rawMasuk + $rawBolos;
+                $bolos = 0;
+                $alpha = max(0, $rawAlpha - 5);
+
+                $totalHari = $masuk + $izin + $sakit + $alpha + $bolos;
                 $persentase = $totalHari > 0 ? round(($masuk / $totalHari) * 100, 2) : 0.00;
 
                 AbsensiSiswa::updateOrCreate(

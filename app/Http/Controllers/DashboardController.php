@@ -23,14 +23,7 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         if (!$user) {
-            // Auto login admin seeder jika belum login saat dev
-            $defaultUser = User::where('role', User::ROLE_ADMIN)->first() ?? User::first();
-            if ($defaultUser) {
-                Auth::login($defaultUser);
-                $user = $defaultUser;
-            } else {
-                return redirect()->route('login');
-            }
+            return redirect()->route('login');
         }
 
         return match ($user->role) {

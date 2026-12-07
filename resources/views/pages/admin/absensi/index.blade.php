@@ -4,7 +4,30 @@
 <div x-data="{
     isSyncing: false,
     isEditOpen: false,
+    targetHari: 104,
     editData: { id: '', nama: '', nis: '', kelas: '', masuk: 0, sakit: 0, izin: 0, alpha: 0, bolos: 0, catatan: '' },
+    get editTotalHari() {
+        return (Number(this.editData.masuk) || 0)
+            + (Number(this.editData.sakit) || 0)
+            + (Number(this.editData.izin) || 0)
+            + (Number(this.editData.alpha) || 0)
+            + (Number(this.editData.bolos) || 0);
+    },
+    get editSelisih() {
+        return this.editTotalHari - (Number(this.targetHari) || 104);
+    },
+    get editPersentase() {
+        const total = this.editTotalHari;
+        const masuk = Number(this.editData.masuk) || 0;
+        return total > 0 ? ((masuk / total) * 100).toFixed(2) : '0.00';
+    },
+    adjustMasukToTarget() {
+        const nonMasuk = (Number(this.editData.sakit) || 0)
+            + (Number(this.editData.izin) || 0)
+            + (Number(this.editData.alpha) || 0)
+            + (Number(this.editData.bolos) || 0);
+        this.editData.masuk = Math.max(0, (Number(this.targetHari) || 104) - nonMasuk);
+    },
     openEdit(item) {
         this.editData = {
             id: item.id,
@@ -461,6 +484,57 @@
                     <div>
                         <label class="block text-xs font-semibold text-purple-700 dark:text-purple-400 mb-1">Bolos:</label>
                         <input type="number" min="0" name="bolos" x-model.number="editData.bolos" required class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-xs font-mono font-bold text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                    </div>
+                </div>
+
+                <!-- Perhitungan Realtime Total Hari & Target 104 Hari -->
+                <div class="mb-4 rounded-xl border p-3.5 text-xs transition-colors"
+                    :class="editSelisih === 0
+                        ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/50 dark:bg-emerald-950/30'
+                        : (editSelisih < 0
+                            ? 'border-amber-200 bg-amber-50/70 dark:border-amber-800/50 dark:bg-amber-950/30'
+                            : 'border-rose-200 bg-rose-50/70 dark:border-rose-800/50 dark:bg-rose-950/30')">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400 block">Total Hari Terhitung</span>
+                                <span class="font-mono text-sm font-bold text-gray-800 dark:text-white">
+                                    <span x-text="editTotalHari"></span>
+                                    <span class="text-xs font-normal text-gray-500 dark:text-gray-400">/ <span x-text="targetHari"></span> hari</span>
+                                </span>
+                            </div>
+                            <div class="h-7 w-px bg-gray-200 dark:bg-gray-700"></div>
+                            <div>
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400 block">% Kehadiran</span>
+                                <span class="font-mono text-sm font-bold text-gray-800 dark:text-white" x-text="editPersentase + '%'"></span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            x-show="editSelisih !== 0"
+                            @click="adjustMasukToTarget()"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-gray-800 px-2.5 py-1.5 text-[11px] font-semibold text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-700 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition shadow-theme-xs">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Sesuaikan Masuk ke <span x-text="targetHari"></span> hr</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 font-medium"
+                        :class="editSelisih === 0
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : (editSelisih < 0
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-rose-700 dark:text-rose-400')">
+                        <template x-if="editSelisih === 0">
+                            <span><i class="fa-solid fa-circle-check me-1"></i> Jumlah hari sudah pas <strong x-text="targetHari"></strong> hari (sesuai target 1 semester).</span>
+                        </template>
+                        <template x-if="editSelisih < 0">
+                            <span><i class="fa-solid fa-triangle-exclamation me-1"></i> Masih <strong>kurang <span x-text="Math.abs(editSelisih)"></span> hari</strong> untuk mencapai target <span x-text="targetHari"></span> hari.</span>
+                        </template>
+                        <template x-if="editSelisih > 0">
+                            <span><i class="fa-solid fa-circle-exclamation me-1"></i> Jumlah hari <strong>lebih <span x-text="editSelisih"></span> hari</strong> dari target <span x-text="targetHari"></span> hari.</span>
+                        </template>
                     </div>
                 </div>
 
