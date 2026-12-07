@@ -9,9 +9,7 @@
                     <div>
                         <!-- Mobile Brand Header -->
                         <div class="mb-6 flex items-center gap-3 lg:hidden">
-                            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500 text-white shadow-theme-sm">
-                                <i class="fa-solid fa-graduation-cap text-lg"></i>
-                            </div>
+                            <img src="{{ asset('images/logo/logo-erapor.png') }}" alt="Logo E-Rapor" class="h-11 w-11 shrink-0 object-contain" />
                             <div>
                                 <div class="text-base font-bold text-gray-800 dark:text-white">E-Rapor</div>
                                 <div class="text-xs font-medium text-gray-500 dark:text-gray-400">SMK Assuniyah Tumijajar</div>
@@ -118,37 +116,43 @@
             </div>
 
             <!-- Right Branding Panel -->
-            <div class="bg-brand-950 relative hidden min-h-screen w-full items-center lg:grid lg:w-1/2 dark:bg-white/5">
-                <div class="z-1 flex items-center justify-center px-8">
+            <div class="relative hidden min-h-screen w-full items-center overflow-hidden lg:grid lg:w-1/2"
+                style="background: linear-gradient(145deg, #0f172a 0%, #172554 50%, #1e1b4b 100%);">
+                <div class="relative z-10 flex items-center justify-center px-10 py-12">
                     <!-- ===== Common Grid Shape Start ===== -->
                     <x-common.common-grid-shape />
-                    <div class="flex max-w-md flex-col items-center text-center">
-                        <div class="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-500/20 text-brand-400 ring-1 ring-brand-400/30 shadow-theme-lg">
-                            <i class="fa-solid fa-graduation-cap text-4xl"></i>
+                    <div class="relative z-10 flex max-w-md flex-col items-center text-center">
+                        <div class="mb-6 flex h-28 w-28 items-center justify-center rounded-3xl p-3.5 shadow-xl"
+                            style="background: rgba(255, 255, 255, 0.96); box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);">
+                            <img src="{{ asset('images/logo/logo-erapor.png') }}" alt="Logo SMK Assuniyah Tumijajar" class="h-full w-full object-contain" />
                         </div>
-                        <span class="mb-3 inline-flex items-center rounded-full bg-brand-500/15 px-3 py-1 text-xs font-semibold tracking-wider text-brand-300 uppercase ring-1 ring-brand-400/25">
+                        <span class="mb-4 inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold tracking-wider uppercase"
+                            style="background: rgba(255, 255, 255, 0.12); color: #e0e7ff; border: 1px solid rgba(255, 255, 255, 0.22);">
                             Kurikulum Merdeka
                         </span>
-                        <h2 class="text-title-md mb-2 font-bold text-white">
+                        <h2 class="text-title-md mb-1.5 font-bold" style="color: #ffffff;">
                             E-Rapor
                         </h2>
-                        <p class="mb-4 text-base font-medium text-brand-200">
+                        <p class="mb-4 text-base font-semibold tracking-wide" style="color: #bfdbfe;">
                             SMK Assuniyah Tumijajar
                         </p>
-                        <p class="mb-8 text-sm leading-relaxed text-gray-400 dark:text-white/60">
+                        <p class="mb-8 text-sm leading-relaxed" style="color: rgba(226, 232, 240, 0.82);">
                             Sistem Informasi Pengolahan Nilai, Capaian Pembelajaran, dan Laporan Hasil Belajar Siswa secara terintegrasi.
                         </p>
-                        <div class="flex flex-wrap justify-center gap-2 text-xs text-gray-300">
-                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 backdrop-blur-xs">
-                                <i class="fa-solid fa-pen-to-square text-brand-400"></i>
+                        <div class="flex flex-wrap justify-center gap-2.5 text-xs">
+                            <span class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-medium"
+                                style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #f8fafc;">
+                                <i class="fa-solid fa-pen-to-square" style="color: #93c5fd;"></i>
                                 Penilaian &amp; CP/TP
                             </span>
-                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 backdrop-blur-xs">
-                                <i class="fa-solid fa-arrows-rotate text-brand-400"></i>
+                            <span class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-medium"
+                                style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #f8fafc;">
+                                <i class="fa-solid fa-arrows-rotate" style="color: #93c5fd;"></i>
                                 Sinkronisasi Data
                             </span>
-                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 backdrop-blur-xs">
-                                <i class="fa-solid fa-print text-brand-400"></i>
+                            <span class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-medium"
+                                style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #f8fafc;">
+                                <i class="fa-solid fa-print" style="color: #93c5fd;"></i>
                                 Cetak Rapor
                             </span>
                         </div>
@@ -157,7 +161,7 @@
             </div>
 
             <!-- Dark Mode Toggler -->
-            <div class="fixed end-6 bottom-6 z-50">
+            <div class="fixed right-6 bottom-6 z-50" style="right: 1.5rem; bottom: 1.5rem;">
                 <button
                     type="button"
                     aria-label="Toggle theme"

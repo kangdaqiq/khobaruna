@@ -50,12 +50,7 @@
 
             <!-- Brand (mobile only) -->
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 xl:hidden">
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white shadow-theme-xs">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 4L3 8.5L12 13L21 8.5L12 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                        <path d="M6.5 10.5V15.5C6.5 17.2 8.96 18.75 12 18.75C15.04 18.75 17.5 17.2 17.5 15.5V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </span>
+                <img src="{{ asset('images/logo/logo-erapor.png') }}" alt="Logo E-Rapor" class="h-8 w-8 shrink-0 object-contain" />
                 <span class="text-base font-bold tracking-tight text-gray-900 dark:text-white">E-Rapor</span>
             </a>
 
