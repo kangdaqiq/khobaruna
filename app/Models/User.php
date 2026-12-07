@@ -91,4 +91,20 @@ class User extends Authenticatable
             default => ucfirst(str_replace('_', ' ', $this->role)),
         };
     }
+
+    public function getInitialsAttribute(): string
+    {
+        $rawName = trim((string) ($this->name ?: $this->username ?: 'U'));
+        $beforeComma = trim(explode(',', $rawName)[0]);
+        $clean = preg_replace('/^((dr\.|drs\.|dra\.|prof\.|ir\.|h\.|hj\.|kh\.|k\.h\.|ust\.|ustadz\.)\s*)+/i', '', $beforeComma);
+        $words = preg_split('/\s+/', trim((string) $clean)) ?: [];
+        $words = array_values(array_filter($words, fn ($w) => $w !== ''));
+
+        if (count($words) >= 2) {
+            return mb_strtoupper(mb_substr($words[0], 0, 1) . mb_substr($words[1], 0, 1));
+        }
+
+        $single = $words[0] ?? $rawName;
+        return mb_strtoupper(mb_substr($single, 0, 2));
+    }
 }

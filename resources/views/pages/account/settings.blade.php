@@ -8,8 +8,12 @@
         <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-xs lg:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-4">
-                    <div class="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-gray-200 dark:border-gray-700">
-                        <img src="{{ asset('images/user/owner.png') }}" alt="{{ $user->name }}" class="h-full w-full object-cover" />
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand-200 bg-brand-50 text-lg font-bold text-brand-600 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-400">
+                        @if(!empty($user->avatar))
+                            <img src="{{ asset('storage/' . $user->avatar) }}" alt="{{ $user->name }}" class="h-full w-full object-cover" />
+                        @else
+                            {{ $user->initials }}
+                        @endif
                     </div>
                     <div class="text-start">
                         <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">
