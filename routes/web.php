@@ -29,17 +29,18 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 // Quick Role Switcher (Simulasi 5 Role)
 Route::get('/switch-role/{role}', [AuthController::class, 'switchRole'])->name('switch.role');
 
-// Main Root & Role Dashboards
-Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-Route::get('/dashboard', [DashboardController::class, 'index']);
+// Main Root & Authenticated Routes
+Route::middleware('auth')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index']);
 
-Route::prefix('dashboard')->name('dashboard.')->group(function () {
-    Route::get('/admin', [DashboardController::class, 'admin'])->name('admin');
-    Route::get('/waka-kurikulum', [DashboardController::class, 'wakaKurikulum'])->name('waka-kurikulum');
-    Route::get('/wali-kelas', [DashboardController::class, 'waliKelas'])->name('wali-kelas');
-    Route::get('/guru', [DashboardController::class, 'guru'])->name('guru');
-    Route::get('/siswa', [DashboardController::class, 'siswa'])->name('siswa');
-});
+    Route::prefix('dashboard')->name('dashboard.')->group(function () {
+        Route::get('/admin', [DashboardController::class, 'admin'])->name('admin');
+        Route::get('/waka-kurikulum', [DashboardController::class, 'wakaKurikulum'])->name('waka-kurikulum');
+        Route::get('/wali-kelas', [DashboardController::class, 'waliKelas'])->name('wali-kelas');
+        Route::get('/guru', [DashboardController::class, 'guru'])->name('guru');
+        Route::get('/siswa', [DashboardController::class, 'siswa'])->name('siswa');
+    });
 
 // Admin Management Routes
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -115,10 +116,11 @@ Route::prefix('kurikulum/cp-tp')->name('kurikulum.cp-tp.')->group(function () {
 });
 
 // Account Settings (Ganti Email & Password)
-Route::middleware('auth')->prefix('account-settings')->name('account.settings')->group(function () {
+Route::prefix('account-settings')->name('account.settings')->group(function () {
     Route::get('/', [AccountSettingController::class, 'index']);
     Route::put('/email', [AccountSettingController::class, 'updateEmail'])->name('.email');
     Route::put('/password', [AccountSettingController::class, 'updatePassword'])->name('.password');
+});
 });
 
 // Utility & Legacy Template Pages
