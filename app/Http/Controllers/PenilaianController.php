@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\ExamSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PenilaianController extends Controller
 {
@@ -91,12 +92,18 @@ class PenilaianController extends Controller
         $gurus = !$isGuruMode ? Guru::orderBy('nama')->get() : collect();
         $kelases = !$isGuruMode ? Kelas::orderBy('nama_kelas')->get() : collect();
         $mapels = !$isGuruMode ? Mapel::orderBy('nama_mapel')->get() : collect();
+        $isAdmin = $role === User::ROLE_ADMIN;
+        $sampleBobot = GuruMapelKelas::first();
 
         return view('pages.penilaian.index', [
             'assignments' => $assignments,
             'isGuru' => $isGuruMode,
             'isGuruMode' => $isGuruMode,
             'isWaka' => $role === User::ROLE_WAKA_KURIKULUM,
+            'isAdmin' => $isAdmin,
+            'bobotHarian' => $sampleBobot?->bobot_harian ?? 50,
+            'bobotSts' => $sampleBobot?->bobot_sts ?? 20,
+            'bobotSas' => $sampleBobot?->bobot_sas ?? 30,
             'hasGuruProfile' => (bool) $guru,
             'mode' => $mode,
             'guru' => $guru,
@@ -141,11 +148,8 @@ class PenilaianController extends Controller
 
         // Jumlah sumatif harian otomatis tergantung jumlah TP yang dimasukkan guru (1 s/d 6 TP)
         $tpCount = $tps->count();
-        if ($tpCount > 0) {
-            $jumlahSumatif = min(6, max(1, $tpCount));
-        } else {
-            $jumlahSumatif = $assignedGuru?->jumlah_sumatif ?: 3;
-        }
+        $hasTp = $tpCount > 0;
+        $jumlahSumatif = $hasTp ? min(6, $tpCount) : 0;
 
         // Bobot Harian, STS (Tengah Semester), dan SAS (Akhir Semester)
         $bobotHarian = $assignedGuru?->bobot_harian ?? 50;
@@ -154,6 +158,7 @@ class PenilaianController extends Controller
 
         // Ambil daftar ujian dari CBT Exam Web untuk modal penarikan nilai
         $cbtExams = $examSyncService->getAvailableExamsForMapel($mapel->id);
+        $isAdmin = Auth::user()?->role === User::ROLE_ADMIN;
 
         return view('pages.penilaian.input', compact(
             'kelas',
@@ -163,13 +168,15 @@ class PenilaianController extends Controller
             'assignedGuru',
             'jumlahSumatif',
             'tpCount',
+            'hasTp',
             'bobotHarian',
             'bobotSts',
             'bobotSas',
             'tps',
             'activeTahunAjaran',
             'activeSemester',
-            'cbtExams'
+            'cbtExams',
+            'isAdmin'
         ));
     }
 
@@ -180,7 +187,17 @@ class PenilaianController extends Controller
     {
         $this->authorizeTeacherForClassAndMapel($kelas, $mapel);
 
+        $tpCount = \App\Models\TujuanPembelajaran::where('mapel_id', $mapel->id)
+            ->where('tingkat', $kelas->tingkat)
+            ->count();
+
+        if ($tpCount === 0) {
+            return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
+                ->with('error', 'CP/TP untuk mata pelajaran dan tingkat kelas ini belum diisi. Silakan input CP/TP terlebih dahulu sebelum mengisi atau menyimpan nilai.');
+        }
+
         $user = Auth::user();
+        $isAdmin = $user?->role === User::ROLE_ADMIN;
         $guruId = $user->guru?->id;
 
         $assigned = GuruMapelKelas::where('kelas_id', $kelas->id)->where('mapel_id', $mapel->id)->first();
@@ -188,19 +205,27 @@ class PenilaianController extends Controller
             $guruId = $assigned?->guru_id ?? 1;
         }
 
-        // Simpan setting rasio custom & jumlah sumatif untuk kelas-mapel ini
-        $jumlahSumatif = max(1, min(6, (int) $request->input('jumlah_sumatif', 3)));
-        $bobotHarian = (int) $request->input('bobot_harian', 50);
-        $bobotSts = (int) $request->input('bobot_sts', 20);
-        $bobotSas = (int) $request->input('bobot_sas', 30);
+        // Jumlah sumatif otomatis mengikuti jumlah TP aktif (1 s/d 6), bobot nilai HANYA boleh disetting Admin
+        $jumlahSumatif = min(6, $tpCount);
+
+        if ($isAdmin) {
+            $bobotHarian = max(0, min(100, (int) $request->input('bobot_harian', $assigned?->bobot_harian ?? 50)));
+            $bobotSts = max(0, min(100, (int) $request->input('bobot_sts', $assigned?->bobot_sts ?? 20)));
+            $bobotSas = max(0, min(100, (int) $request->input('bobot_sas', $assigned?->bobot_sas ?? 30)));
+        } else {
+            $bobotHarian = $assigned?->bobot_harian ?? 50;
+            $bobotSts = $assigned?->bobot_sts ?? 20;
+            $bobotSas = $assigned?->bobot_sas ?? 30;
+        }
 
         if ($assigned) {
-            $assigned->update([
-                'jumlah_sumatif' => $jumlahSumatif,
-                'bobot_harian' => $bobotHarian,
-                'bobot_sts' => $bobotSts,
-                'bobot_sas' => $bobotSas,
-            ]);
+            $updateData = ['jumlah_sumatif' => $jumlahSumatif];
+            if ($isAdmin) {
+                $updateData['bobot_harian'] = $bobotHarian;
+                $updateData['bobot_sts'] = $bobotSts;
+                $updateData['bobot_sas'] = $bobotSas;
+            }
+            $assigned->update($updateData);
         }
 
         $school = School::first();
@@ -242,23 +267,7 @@ class PenilaianController extends Controller
             $sas = (isset($row['uas']) && $row['uas'] !== '') ? (float) $row['uas'] : null;
 
             // Hitung Nilai Akhir Komprehensif (Rata-rata Harian + STS + SAS)
-            $weightedSum = 0;
-            $totalActiveWeight = 0;
-
-            if ($rataHarian !== null && $bobotHarian > 0) {
-                $weightedSum += ($rataHarian * $bobotHarian);
-                $totalActiveWeight += $bobotHarian;
-            }
-            if ($sts !== null && $bobotSts > 0) {
-                $weightedSum += ($sts * $bobotSts);
-                $totalActiveWeight += $bobotSts;
-            }
-            if ($sas !== null && $bobotSas > 0) {
-                $weightedSum += ($sas * $bobotSas);
-                $totalActiveWeight += $bobotSas;
-            }
-
-            $nilaiAkhir = $totalActiveWeight > 0 ? round($weightedSum / $totalActiveWeight, 1) : null;
+            $nilaiAkhir = $this->calculateNilaiAkhir($rataHarian, $sts, $sas, $bobotHarian, $bobotSts, $bobotSas);
 
             Nilai::updateOrCreate(
                 [
@@ -288,8 +297,105 @@ class PenilaianController extends Controller
             $savedCount++;
         }
 
+        if ($isAdmin) {
+            $this->recalculateAllNilaiForWeights($bobotHarian, $bobotSts, $bobotSas, $kelas->id, $mapel->id);
+        }
+
         return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
             ->with('success', "Berhasil menyimpan penilaian untuk {$savedCount} siswa di kelas {$kelas->nama_kelas} (Tahun: {$activeTahunAjaran}, Semester: {$activeSemester}) dengan rasio Harian:STS:SAS ({$bobotHarian}:{$bobotSts}:{$bobotSas}).");
+    }
+
+    /**
+     * Perbarui Bobot Nilai Akhir Global (Khusus Admin) dan Hitung Ulang Semua Nilai yang Sudah Diinput
+     */
+    public function updateBobot(Request $request)
+    {
+        if (Auth::user()?->role !== User::ROLE_ADMIN) {
+            abort(403, 'Akses Ditolak: Hanya Administrator yang dapat mengatur bobot nilai.');
+        }
+
+        $validated = $request->validate([
+            'bobot_harian' => 'required|integer|min:0|max:100',
+            'bobot_sts' => 'required|integer|min:0|max:100',
+            'bobot_sas' => 'required|integer|min:0|max:100',
+        ]);
+
+        $bobotHarian = (int) $validated['bobot_harian'];
+        $bobotSts = (int) $validated['bobot_sts'];
+        $bobotSas = (int) $validated['bobot_sas'];
+
+        if (($bobotHarian + $bobotSts + $bobotSas) <= 0) {
+            return back()->with('error', 'Total bobot Harian, STS, dan SAS harus lebih dari 0%.');
+        }
+
+        $recalculatedCount = DB::transaction(function () use ($bobotHarian, $bobotSts, $bobotSas) {
+            GuruMapelKelas::query()->update([
+                'bobot_harian' => $bobotHarian,
+                'bobot_sts' => $bobotSts,
+                'bobot_sas' => $bobotSas,
+            ]);
+
+            return $this->recalculateAllNilaiForWeights($bobotHarian, $bobotSts, $bobotSas);
+        });
+
+        return back()->with('success', "Bobot nilai akhir diperbarui menjadi {$bobotHarian}% : {$bobotSts}% : {$bobotSas}%. {$recalculatedCount} data nilai siswa yang sudah diinput berhasil dihitung ulang.");
+    }
+
+    /**
+     * Hitung Nilai Akhir berbobot dari komponen Rata-rata Harian, STS, dan SAS
+     */
+    private function calculateNilaiAkhir(?float $rataHarian, ?float $sts, ?float $sas, int $bobotHarian, int $bobotSts, int $bobotSas): ?float
+    {
+        $weightedSum = 0;
+        $totalActiveWeight = 0;
+
+        if ($rataHarian !== null && $bobotHarian > 0) {
+            $weightedSum += ($rataHarian * $bobotHarian);
+            $totalActiveWeight += $bobotHarian;
+        }
+        if ($sts !== null && $bobotSts > 0) {
+            $weightedSum += ($sts * $bobotSts);
+            $totalActiveWeight += $bobotSts;
+        }
+        if ($sas !== null && $bobotSas > 0) {
+            $weightedSum += ($sas * $bobotSas);
+            $totalActiveWeight += $bobotSas;
+        }
+
+        return $totalActiveWeight > 0 ? round($weightedSum / $totalActiveWeight, 1) : null;
+    }
+
+    /**
+     * Hitung ulang nilai_akhir untuk semua record Nilai yang sudah diinput
+     */
+    private function recalculateAllNilaiForWeights(int $bobotHarian, int $bobotSts, int $bobotSas, ?int $kelasId = null, ?int $mapelId = null): int
+    {
+        $query = Nilai::query();
+        if ($kelasId !== null) {
+            $query->where('kelas_id', $kelasId);
+        }
+        if ($mapelId !== null) {
+            $query->where('mapel_id', $mapelId);
+        }
+
+        $updatedCount = 0;
+        $query->chunkById(200, function ($nilais) use ($bobotHarian, $bobotSts, $bobotSas, &$updatedCount) {
+            foreach ($nilais as $nilai) {
+                $rataHarian = $nilai->rata_sumatif_harian !== null ? (float) $nilai->rata_sumatif_harian : null;
+                $sts = $nilai->nilai_uts !== null ? (float) $nilai->nilai_uts : null;
+                $sas = $nilai->nilai_uas !== null ? (float) $nilai->nilai_uas : null;
+
+                $newNilaiAkhir = $this->calculateNilaiAkhir($rataHarian, $sts, $sas, $bobotHarian, $bobotSts, $bobotSas);
+
+                if ((float) $nilai->nilai_akhir !== (float) $newNilaiAkhir || ($nilai->nilai_akhir === null) !== ($newNilaiAkhir === null)) {
+                    $nilai->nilai_akhir = $newNilaiAkhir;
+                    $nilai->save();
+                }
+                $updatedCount++;
+            }
+        });
+
+        return $updatedCount;
     }
 
     /**
@@ -298,6 +404,15 @@ class PenilaianController extends Controller
     public function syncSas(Kelas $kelas, Mapel $mapel, ExamSyncService $examSyncService)
     {
         $this->authorizeTeacherForClassAndMapel($kelas, $mapel);
+
+        $hasTp = \App\Models\TujuanPembelajaran::where('mapel_id', $mapel->id)
+            ->where('tingkat', $kelas->tingkat)
+            ->exists();
+
+        if (!$hasTp) {
+            return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
+                ->with('error', 'CP/TP untuk mata pelajaran dan tingkat kelas ini belum diisi. Silakan input CP/TP terlebih dahulu sebelum menarik nilai.');
+        }
 
         $school = School::first();
         $activeTahunAjaran = $school->tahun_ajaran ?? '2025/2026';
@@ -320,6 +435,15 @@ class PenilaianController extends Controller
     public function syncCbt(Request $request, Kelas $kelas, Mapel $mapel, ExamSyncService $examSyncService)
     {
         $this->authorizeTeacherForClassAndMapel($kelas, $mapel);
+
+        $hasTp = \App\Models\TujuanPembelajaran::where('mapel_id', $mapel->id)
+            ->where('tingkat', $kelas->tingkat)
+            ->exists();
+
+        if (!$hasTp) {
+            return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
+                ->with('error', 'CP/TP untuk mata pelajaran dan tingkat kelas ini belum diisi. Silakan input CP/TP terlebih dahulu sebelum menarik nilai CBT.');
+        }
 
         $request->validate([
             'target_type' => 'required|in:sas,sts,harian',

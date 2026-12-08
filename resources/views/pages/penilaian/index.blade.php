@@ -3,8 +3,6 @@
 @section('content')
 <div class="space-y-6">
 
-    <x-common.role-switcher-banner activeRole="guru" />
-
     <!-- Breadcrumb & Header -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <x-common.page-breadcrumb :pageTitle="'Penilaian Mata Pelajaran'" />
@@ -37,6 +35,82 @@
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-medium text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300 flex items-center gap-2">
             <i class="fa-solid fa-circle-check text-emerald-600"></i>
             <span>{{ session('success') }}</span>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-xs font-medium text-rose-800 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300 flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
+    @if(!empty($isAdmin))
+        <!-- Pengaturan Bobot Nilai Akhir Global (Khusus Admin) -->
+        <div x-data="{
+            h: {{ $bobotHarian ?? 50 }},
+            sts: {{ $bobotSts ?? 20 }},
+            sas: {{ $bobotSas ?? 30 }},
+            get total() { return (Number(this.h) || 0) + (Number(this.sts) || 0) + (Number(this.sas) || 0); }
+        }" class="rounded-2xl border border-purple-200 bg-white p-5 shadow-theme-xs dark:border-purple-900/40 dark:bg-gray-900">
+            <form method="POST" action="{{ route('penilaian.bobot.update') }}" class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                @csrf
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-purple-500"></i>
+                        <span>Pengaturan Bobot Nilai Akhir Global (Khusus Admin)</span>
+                    </h3>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                        Setiap kali bobot diperbarui, seluruh nilai akhir siswa yang sudah diinput akan otomatis dihitung ulang.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Harian:</span>
+                        <div class="relative w-16">
+                            <input type="number" min="0" max="100" name="bobot_harian" x-model.number="h" required
+                                class="w-full text-center rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 py-1.5 pe-4 text-xs font-bold font-mono text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                            <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 font-bold">:</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">STS:</span>
+                        <div class="relative w-16">
+                            <input type="number" min="0" max="100" name="bobot_sts" x-model.number="sts" required
+                                class="w-full text-center rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/20 py-1.5 pe-4 text-xs font-bold font-mono text-amber-800 dark:text-amber-300 focus:border-amber-500 focus:outline-hidden">
+                            <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 font-bold">:</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-purple-600 dark:text-purple-400 font-medium">SAS:</span>
+                        <div class="relative w-16">
+                            <input type="number" min="0" max="100" name="bobot_sas" x-model.number="sas" required
+                                class="w-full text-center rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-900/20 py-1.5 pe-4 text-xs font-bold font-mono text-purple-800 dark:text-purple-300 focus:border-purple-500 focus:outline-hidden">
+                            <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button type="button" @click="h=50; sts=20; sas=30" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100">50:20:30</button>
+                        <button type="button" @click="h=40; sts=30; sas=30" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100">40:30:30</button>
+                        <button type="button" @click="h=60; sts=0; sas=40" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100">60:0:40</button>
+                    </div>
+
+                    <span class="text-[11px] font-mono font-semibold px-2 py-1 rounded-lg"
+                        :class="total === 100 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400'">
+                        Total: <span x-text="total"></span>%
+                    </span>
+
+                    <button type="submit" :disabled="total <= 0"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white shadow-theme-xs hover:bg-purple-700 transition disabled:opacity-50">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        <span>Simpan &amp; Hitung Ulang</span>
+                    </button>
+                </div>
+            </form>
         </div>
     @endif
 

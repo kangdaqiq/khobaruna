@@ -43,11 +43,6 @@
         this.recalculateAll();
     },
 
-    setJumlahSumatif(val) {
-        this.jumlahSumatif = val;
-        this.recalculateAll();
-    },
-
     getKetercapaianStatus(val) {
         let n = parseFloat(val);
         if (isNaN(n) || val === '' || val === null) return 'empty';
@@ -250,8 +245,6 @@
     }
 }" class="space-y-6 pb-28">
 
-    <x-common.role-switcher-banner activeRole="guru" />
-
     <!-- Top Navigation & Information Header -->
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex items-center gap-3">
@@ -292,8 +285,8 @@
             </a>
 
             <!-- Tombol Tarik Nilai dari CBT Exam Web (Bisa Pilih SAS, STS, atau Asesmen Harian) -->
-            <button type="button" @click="modalSyncCbt = true"
-                class="inline-flex items-center gap-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-xs font-semibold shadow-theme-xs transition">
+            <button type="button" @click="modalSyncCbt = true" @disabled(!$hasTp)
+                class="inline-flex items-center gap-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-xs font-semibold shadow-theme-xs transition disabled:opacity-50 disabled:cursor-not-allowed">
                 <i class="fa-solid fa-cloud-arrow-down text-sm"></i>
                 <span>Tarik Nilai CBT Exam</span>
                 @if(!empty($cbtExams) && count($cbtExams) > 0)
@@ -301,7 +294,8 @@
                 @endif
             </button>
 
-            <button type="button" @click="generateAllCapaian()" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 px-3.5 py-2 text-xs font-semibold shadow-theme-xs transition" title="Otomatis hasilkan narasi capaian seluruh siswa berdasarkan ketercapaian TP & KKM">
+            <button type="button" @click="generateAllCapaian()" @disabled(!$hasTp)
+                class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 px-3.5 py-2 text-xs font-semibold shadow-theme-xs transition disabled:opacity-50 disabled:cursor-not-allowed" title="Otomatis hasilkan narasi capaian seluruh siswa berdasarkan ketercapaian TP & KKM">
                 <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
                 <span>Generate Semua Capaian (TP & KKM)</span>
             </button>
@@ -326,13 +320,13 @@
     <!-- Control Panel: Pengaturan Jumlah Sumatif & Rasio Perbandingan Custom -->
     <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <!-- 1. Pilihan Jumlah Sumatif Harian (Otomatis Mengikuti Jumlah TP yang Diinput) -->
+            <!-- 1. Informasi Jumlah Sumatif Harian (Otomatis dari TP) -->
             <div class="space-y-2">
                 <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     <i class="fa-solid fa-list-ol me-1 text-brand-500"></i>
-                    Jumlah Sumatif Harian (Berdasarkan TP)
+                    Kolom Sumatif Harian (Berdasarkan TP)
                 </label>
-                @if($tps->isNotEmpty())
+                @if($hasTp)
                     <div class="flex flex-wrap items-center gap-2.5">
                         <div class="inline-flex items-center gap-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/20 px-3.5 py-2 text-xs">
                             <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
@@ -347,87 +341,129 @@
                         </a>
                     </div>
                 @else
-                    <div class="flex flex-wrap items-center gap-2">
-                        <div class="inline-flex rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/40 p-1">
-                            <template x-for="n in [1, 2, 3, 4, 5, 6]" :key="n">
-                                <button type="button"
-                                    @click="setJumlahSumatif(n)"
-                                    class="rounded-lg px-2.5 py-1 text-xs font-semibold transition"
-                                    :class="jumlahSumatif === n ? 'bg-white dark:bg-gray-800 text-brand-600 dark:text-brand-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'">
-                                    <span x-text="n + ' Sumatif'"></span>
-                                </button>
-                            </template>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="inline-flex items-center gap-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 px-3.5 py-2 text-xs text-amber-800 dark:text-amber-300 font-semibold">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
+                            <span>Belum ada TP terdaftar</span>
                         </div>
                         <a href="{{ route('kurikulum.cp-tp.index', ['mapel_id' => $mapel->id, 'tingkat' => $kelas->tingkat, 'tab' => 'tp']) }}"
-                            target="_blank"
-                            class="text-xs text-amber-600 dark:text-amber-400 font-semibold hover:underline inline-flex items-center gap-1 ms-1">
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600 shadow-theme-xs transition">
                             <i class="fa-solid fa-circle-plus text-[11px]"></i>
-                            <span>Buat TP Terlebih Dahulu</span>
+                            <span>Input CP &amp; TP Terlebih Dahulu</span>
                         </a>
                     </div>
                 @endif
             </div>
 
-            <!-- 2. Rasio Perbandingan Custom Guru (Harian : STS : SAS) -->
+            <!-- 2. Rasio Bobot Nilai Akhir (Hanya Boleh Disetting Admin) -->
             <div class="space-y-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    <i class="fa-solid fa-sliders me-1 text-purple-500"></i>
-                    Rasio Bobot Nilai Akhir (Harian : STS : SAS)
-                </label>
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Harian:</span>
-                        <div class="relative w-16">
-                            <input type="number" min="0" max="100"
-                                x-model.number="bobotHarian"
-                                @input="recalculateAll()"
-                                class="w-full text-center rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 py-1.5 pe-4 text-xs font-bold font-mono text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
-                            <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
-                        </div>
-                    </div>
-
-                    <span class="text-gray-400 font-bold">:</span>
-
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">STS:</span>
-                        <div class="relative w-16">
-                            <input type="number" min="0" max="100"
-                                x-model.number="bobotSts"
-                                @input="recalculateAll()"
-                                class="w-full text-center rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/20 py-1.5 pe-4 text-xs font-bold font-mono text-amber-800 dark:text-amber-300 focus:border-amber-500 focus:outline-hidden">
-                            <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
-                        </div>
-                    </div>
-
-                    <span class="text-gray-400 font-bold">:</span>
-
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-xs text-purple-600 dark:text-purple-400 font-medium">SAS:</span>
-                        <div class="relative w-16">
-                            <input type="number" min="0" max="100"
-                                x-model.number="bobotSas"
-                                @input="recalculateAll()"
-                                class="w-full text-center rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-900/20 py-1.5 pe-4 text-xs font-bold font-mono text-purple-800 dark:text-purple-300 focus:border-purple-500 focus:outline-hidden">
-                            <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
-                        </div>
-                    </div>
-
-                    <!-- Preset Cepat -->
-                    <div class="flex items-center gap-1 ms-1">
-                        <button type="button" @click="setPresetRatio(50, 20, 30)" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100" title="Standar dengan STS">
-                            50:20:30
-                        </button>
-                        <button type="button" @click="setPresetRatio(40, 30, 30)" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100" title="Proporsional STS & SAS">
-                            40:30:30
-                        </button>
-                        <button type="button" @click="setPresetRatio(60, 0, 40)" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100" title="Tanpa STS (Harian:SAS)">
-                            60:0:40
-                        </button>
-                    </div>
+                <div class="flex items-center gap-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        <i class="fa-solid fa-sliders me-1 text-purple-500"></i>
+                        Rasio Bobot Nilai Akhir (Harian : STS : SAS)
+                    </label>
+                    @if(empty($isAdmin))
+                        <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                            <i class="fa-solid fa-lock text-[9px]"></i>
+                            Diatur Admin
+                        </span>
+                    @endif
                 </div>
+
+                @if(!empty($isAdmin))
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">Harian:</span>
+                            <div class="relative w-16">
+                                <input type="number" min="0" max="100"
+                                    x-model.number="bobotHarian"
+                                    @input="recalculateAll()"
+                                    class="w-full text-center rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 py-1.5 pe-4 text-xs font-bold font-mono text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
+                                <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
+                            </div>
+                        </div>
+
+                        <span class="text-gray-400 font-bold">:</span>
+
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">STS:</span>
+                            <div class="relative w-16">
+                                <input type="number" min="0" max="100"
+                                    x-model.number="bobotSts"
+                                    @input="recalculateAll()"
+                                    class="w-full text-center rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/20 py-1.5 pe-4 text-xs font-bold font-mono text-amber-800 dark:text-amber-300 focus:border-amber-500 focus:outline-hidden">
+                                <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
+                            </div>
+                        </div>
+
+                        <span class="text-gray-400 font-bold">:</span>
+
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs text-purple-600 dark:text-purple-400 font-medium">SAS:</span>
+                            <div class="relative w-16">
+                                <input type="number" min="0" max="100"
+                                    x-model.number="bobotSas"
+                                    @input="recalculateAll()"
+                                    class="w-full text-center rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-900/20 py-1.5 pe-4 text-xs font-bold font-mono text-purple-800 dark:text-purple-300 focus:border-purple-500 focus:outline-hidden">
+                                <span class="absolute end-1.5 top-2 text-[10px] text-gray-400">%</span>
+                            </div>
+                        </div>
+
+                        <!-- Preset Cepat -->
+                        <div class="flex items-center gap-1 ms-1">
+                            <button type="button" @click="setPresetRatio(50, 20, 30)" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100" title="Standar dengan STS">
+                                50:20:30
+                            </button>
+                            <button type="button" @click="setPresetRatio(40, 30, 30)" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100" title="Proporsional STS & SAS">
+                                40:30:30
+                            </button>
+                            <button type="button" @click="setPresetRatio(60, 0, 40)" class="rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100" title="Tanpa STS (Harian:SAS)">
+                                60:0:40
+                            </button>
+                        </div>
+                    </div>
+                @else
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-300">
+                            Harian: <strong class="font-mono text-gray-900 dark:text-white">{{ $bobotHarian }}%</strong>
+                        </span>
+                        <span class="text-gray-400 font-bold">:</span>
+                        <span class="inline-flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/20 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            STS: <strong class="font-mono">{{ $bobotSts }}%</strong>
+                        </span>
+                        <span class="text-gray-400 font-bold">:</span>
+                        <span class="inline-flex items-center gap-1 rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-900/20 px-3 py-1.5 text-xs font-semibold text-purple-700 dark:text-purple-300">
+                            SAS: <strong class="font-mono">{{ $bobotSas }}%</strong>
+                        </span>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
+
+    @if(!$hasTp)
+        <!-- Peringatan Wajib Input CP / TP Sebelum Mengisi Nilai -->
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-5 dark:border-amber-800/50 dark:bg-amber-950/30">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+                        <i class="fa-solid fa-lock text-base"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-amber-900 dark:text-amber-300">Input Nilai Dinonaktifkan Sementara</h4>
+                        <p class="text-xs text-amber-800 dark:text-amber-400 mt-0.5">
+                            Capaian Pembelajaran (CP) &amp; Tujuan Pembelajaran (TP) untuk mata pelajaran <strong>{{ $mapel->nama_mapel }}</strong> tingkat <strong>{{ $kelas->tingkat }}</strong> belum diisi. Silakan input CP &amp; TP terlebih dahulu agar kolom penilaian terbuka.
+                        </p>
+                    </div>
+                </div>
+                <a href="{{ route('kurikulum.cp-tp.index', ['mapel_id' => $mapel->id, 'tingkat' => $kelas->tingkat, 'tab' => 'tp']) }}"
+                    class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-theme-xs hover:bg-amber-700 transition">
+                    <i class="fa-solid fa-circle-plus"></i>
+                    <span>Input CP &amp; TP Sekarang</span>
+                </a>
+            </div>
+        </div>
+    @endif
 
     <!-- Referensi Tujuan Pembelajaran (TP) Jika Tersedia -->
     @if($tps->isNotEmpty())
@@ -463,11 +499,13 @@
     <form action="{{ route('penilaian.store', [$kelas->id, $mapel->id]) }}" method="POST">
         @csrf
 
-        <!-- Hidden input untuk menyimpan konfigurasi rasio dan jumlah sumatif -->
+        <!-- Hidden input untuk menyimpan konfigurasi rasio (khusus Admin) dan jumlah sumatif -->
         <input type="hidden" name="jumlah_sumatif" :value="jumlahSumatif">
-        <input type="hidden" name="bobot_harian" :value="bobotHarian">
-        <input type="hidden" name="bobot_sts" :value="bobotSts">
-        <input type="hidden" name="bobot_sas" :value="bobotSas">
+        @if(!empty($isAdmin))
+            <input type="hidden" name="bobot_harian" :value="bobotHarian">
+            <input type="hidden" name="bobot_sts" :value="bobotSts">
+            <input type="hidden" name="bobot_sas" :value="bobotSas">
+        @endif
 
         <div class="rounded-2xl border border-gray-200 bg-white shadow-theme-xs dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
             <div class="overflow-x-auto">
@@ -540,8 +578,9 @@
                                                 name="nilai[{{ $s->id }}][sumatif_{{ $i }}]"
                                                 x-model="scores[{{ $s->id }}].s{{ $i }}"
                                                 @input="recalculate({{ $s->id }})"
+                                                @disabled(!$hasTp)
                                                 placeholder="0-100"
-                                                class="w-16 text-center rounded-lg border py-1.5 px-1 text-xs font-mono font-bold focus:outline-hidden transition"
+                                                class="w-16 text-center rounded-lg border py-1.5 px-1 text-xs font-mono font-bold focus:outline-hidden transition disabled:opacity-50 disabled:cursor-not-allowed"
                                                 :class="{
                                                     'border-emerald-400 bg-emerald-50/60 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-600': getKetercapaianStatus(scores[{{ $s->id }}].s{{ $i }}) === 'tercapai',
                                                     'border-rose-400 bg-rose-50/60 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-600': getKetercapaianStatus(scores[{{ $s->id }}].s{{ $i }}) === 'tidak_tercapai',
@@ -576,8 +615,9 @@
                                         name="nilai[{{ $s->id }}][sts]"
                                         x-model="scores[{{ $s->id }}].sts"
                                         @input="recalculate({{ $s->id }})"
+                                        @disabled(!$hasTp)
                                         placeholder="0-100"
-                                        class="w-20 text-center rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/20 px-1.5 py-1.5 text-xs text-amber-900 dark:text-amber-200 font-mono font-bold focus:border-amber-500 focus:outline-hidden">
+                                        class="w-20 text-center rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/20 px-1.5 py-1.5 text-xs text-amber-900 dark:text-amber-200 font-mono font-bold focus:border-amber-500 focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed">
                                 </td>
 
                                 <!-- Nilai SAS / UAS (Bisa ditarik dari CBT atau diedit manual) -->
@@ -586,8 +626,9 @@
                                         name="nilai[{{ $s->id }}][uas]"
                                         x-model="scores[{{ $s->id }}].uas"
                                         @input="recalculate({{ $s->id }})"
+                                        @disabled(!$hasTp)
                                         placeholder="0-100"
-                                        class="w-20 text-center rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-900/20 px-1.5 py-1.5 text-xs text-purple-900 dark:text-purple-200 font-mono font-bold focus:border-purple-500 focus:outline-hidden">
+                                        class="w-20 text-center rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-900/20 px-1.5 py-1.5 text-xs text-purple-900 dark:text-purple-200 font-mono font-bold focus:border-purple-500 focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed">
                                 </td>
 
                                 <!-- Nilai Akhir (Kalkulasi Otomatis dengan Rasio Custom) -->
@@ -612,13 +653,15 @@
                                         <textarea
                                             name="nilai[{{ $s->id }}][capaian]"
                                             x-model="scores[{{ $s->id }}].capaian"
+                                            @disabled(!$hasTp)
                                             rows="2"
                                             placeholder="Narasi capaian kompetensi rapor..."
-                                            class="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-2.5 py-1.5 text-xs text-gray-800 dark:text-white placeholder-gray-400 focus:border-brand-500 focus:outline-hidden leading-relaxed resize-y"></textarea>
+                                            class="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-2.5 py-1.5 text-xs text-gray-800 dark:text-white placeholder-gray-400 focus:border-brand-500 focus:outline-hidden leading-relaxed resize-y disabled:opacity-50 disabled:cursor-not-allowed"></textarea>
 
                                         <button type="button"
                                             @click="generateCapaianForSiswa({{ $s->id }})"
-                                            class="p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition shrink-0 shadow-theme-xs mt-0.5"
+                                            @disabled(!$hasTp)
+                                            class="p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition shrink-0 shadow-theme-xs mt-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
                                             title="Generate Otomatis Capaian Siswa Ini (Sesuai Standar Rapor Resmi)">
                                             <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
                                         </button>
@@ -648,7 +691,7 @@
                     <a href="{{ route('penilaian.index') }}" class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-2.5 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
                         Batal
                     </a>
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-xs font-semibold text-white shadow-theme-xs hover:bg-brand-600 transition">
+                    <button type="submit" @disabled(!$hasTp) class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-xs font-semibold text-white shadow-theme-xs hover:bg-brand-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
                         <i class="fa-solid fa-floppy-disk text-xs"></i>
                         <span>Simpan Penilaian</span>
                     </button>

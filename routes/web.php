@@ -98,6 +98,7 @@ Route::prefix('rapor')->name('rapor.')->group(function () {
 // Penilaian Siswa (Otorisasi: Guru Hanya Bisa Menilai Kelas & Mapel yang Diampunya)
 Route::prefix('penilaian')->name('penilaian.')->group(function () {
     Route::get('/', [PenilaianController::class, 'index'])->name('index');
+    Route::post('/bobot', [PenilaianController::class, 'updateBobot'])->name('bobot.update');
     Route::get('/kelas/{kelas}/mapel/{mapel}', [PenilaianController::class, 'input'])->name('input');
     Route::post('/kelas/{kelas}/mapel/{mapel}', [PenilaianController::class, 'store'])->name('store');
     Route::post('/kelas/{kelas}/mapel/{mapel}/sync-sas', [PenilaianController::class, 'syncSas'])->name('sync-sas');
