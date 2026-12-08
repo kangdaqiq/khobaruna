@@ -450,7 +450,7 @@
                         <i class="fa-solid fa-lock text-base"></i>
                     </div>
                     <div>
-                        <h4 class="text-sm font-bold text-amber-900 dark:text-amber-300">Input Nilai Dinonaktifkan Sementara</h4>
+                        <h4 class="text-sm font-bold text-amber-900 dark:text-amber-300">Input CP/TP Terlebih Dahulu</h4>
                         <p class="text-xs text-amber-800 dark:text-amber-400 mt-0.5">
                             Capaian Pembelajaran (CP) &amp; Tujuan Pembelajaran (TP) untuk mata pelajaran <strong>{{ $mapel->nama_mapel }}</strong> tingkat <strong>{{ $kelas->tingkat }}</strong> belum diisi. Silakan input CP &amp; TP terlebih dahulu agar kolom penilaian terbuka.
                         </p>
