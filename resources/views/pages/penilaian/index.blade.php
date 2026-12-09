@@ -216,7 +216,7 @@
                             </span>
                         </div>
                         <div class="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
-                            <div class="h-full rounded-full transition-all duration-300 {{ $assign->progress === 100 ? 'bg-emerald-500' : ($assign->progress > 0 ? 'bg-amber-500' : 'bg-gray-300 dark:bg-gray-700') }}" style="width: {{ $assign->progress }}%"></div>
+                            <div class="h-full rounded-full transition-all duration-300 {{ $assign->progress === 100 ? 'bg-emerald-500' : ($assign->progress > 0 ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-700') }}" style="width: {{ $assign->progress }}%"></div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
                             <span>Siswa Lengkap: <strong class="text-gray-700 dark:text-gray-200">{{ $assign->complete_students }} / {{ $assign->total_siswa }}</strong></span>
