@@ -136,7 +136,7 @@
                 ? tp.deskripsi.trim()
                 : (tp.kode_tp || ('TP ' + fallbackIndex));
             m = m.replace(/[\.\,\;]+$/, '').trim();
-            m = m.replace(/^peserta\s+didik\s+/i, '').trim();
+            m = m.replace(/^peserta\s+didik(?:\s+(?:mampu|dapat))?\s+/i, '').trim();
             if (m.length > 0) {
                 m = m.charAt(0).toUpperCase() + m.slice(1);
             }
