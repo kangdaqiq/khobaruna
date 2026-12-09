@@ -226,7 +226,6 @@ class CpTpController extends Controller
             'cp_id' => 'nullable|exists:capaian_pembelajarans,id',
             'kode_tp' => 'required|string|max:30',
             'deskripsi' => 'required|string',
-            'ringkasan_materi' => 'nullable|string|max:255',
             'tingkat' => 'required|in:10,11,12',
             'semester' => 'required|in:Ganjil,Genap',
             'urutan' => 'nullable|integer',
@@ -255,7 +254,6 @@ class CpTpController extends Controller
             'semester' => $request->semester,
             'kode_tp' => $request->kode_tp,
             'deskripsi' => $request->deskripsi,
-            'ringkasan_materi' => $request->ringkasan_materi,
             'urutan' => $urutan,
             'is_active' => true,
         ]);
@@ -278,7 +276,6 @@ class CpTpController extends Controller
             'cp_id' => 'nullable|exists:capaian_pembelajarans,id',
             'kode_tp' => 'required|string|max:30',
             'deskripsi' => 'required|string',
-            'ringkasan_materi' => 'nullable|string|max:255',
             'urutan' => 'nullable|integer',
         ]);
 
@@ -286,7 +283,6 @@ class CpTpController extends Controller
             'cp_id' => $request->cp_id,
             'kode_tp' => $request->kode_tp,
             'deskripsi' => $request->deskripsi,
-            'ringkasan_materi' => $request->ringkasan_materi,
             'urutan' => $request->urutan ?: $tp->urutan,
         ]);
 

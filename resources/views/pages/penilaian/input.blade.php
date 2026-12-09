@@ -129,13 +129,18 @@
         if (!sc) return;
         let kkm = parseFloat(this.kkmKelas) || 75;
 
-        // Kumpulkan daftar materi dari TP terdaftar
+        // Kumpulkan daftar materi dari uraian TP terdaftar
         let getMateriFromTp = (tp, fallbackIndex) => {
             if (!tp) return 'materi sumatif ' + fallbackIndex;
-            let m = (tp.ringkasan_materi && tp.ringkasan_materi.trim() !== '') 
-                ? tp.ringkasan_materi.trim() 
-                : ((tp.deskripsi && tp.deskripsi.trim() !== '') ? tp.deskripsi.trim() : (tp.kode_tp || ('TP ' + fallbackIndex)));
-            return m.replace(/[\.\,\;]+$/, '').trim();
+            let m = (tp.deskripsi && tp.deskripsi.trim() !== '')
+                ? tp.deskripsi.trim()
+                : (tp.kode_tp || ('TP ' + fallbackIndex));
+            m = m.replace(/[\.\,\;]+$/, '').trim();
+            m = m.replace(/^peserta\s+didik\s+/i, '').trim();
+            if (m.length > 0) {
+                m = m.charAt(0).toUpperCase() + m.slice(1);
+            }
+            return m;
         };
 
         let tpsTercapai = [];
@@ -487,7 +492,7 @@
                             @endif
                         </div>
                         <div class="text-[11px] text-gray-600 dark:text-gray-300 line-clamp-2 mt-1" title="{{ $tp->deskripsi }}">
-                            {{ $tp->ringkasan_materi ?: $tp->deskripsi }}
+                            {{ $tp->deskripsi }}
                         </div>
                     </div>
                 @endforeach
@@ -544,8 +549,8 @@
                                             <span class="inline-block rounded bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400 px-1 py-0.2 text-[9px] font-mono font-bold" title="{{ $tp->deskripsi }}">
                                                 {{ $tp->kode_tp }}
                                             </span>
-                                            <div class="text-[9px] text-gray-500 dark:text-gray-400 font-normal truncate max-w-[80px] mx-auto mt-0.5" title="{{ $tp->ringkasan_materi ?: $tp->deskripsi }}">
-                                                {{ $tp->ringkasan_materi ?: Str::limit($tp->deskripsi, 14) }}
+                                            <div class="text-[9px] text-gray-500 dark:text-gray-400 font-normal truncate max-w-[80px] mx-auto mt-0.5" title="{{ $tp->deskripsi }}">
+                                                {{ Str::limit($tp->deskripsi, 14) }}
                                             </div>
                                         </div>
                                     @endif
@@ -783,7 +788,7 @@
                         <select name="sumatif_index" x-model.number="syncSumatifIndex" :disabled="syncTargetType !== 'harian'"
                             class="w-full rounded-xl border border-blue-200 dark:border-blue-700 bg-white dark:bg-gray-800 px-3 py-2 text-xs font-semibold text-gray-800 dark:text-white focus:outline-hidden">
                             <template x-for="i in jumlahSumatif" :key="i">
-                                <option :value="i" x-text="'Sumatif ' + i + (tpsList[i-1] ? ' (' + (tpsList[i-1].ringkasan_materi || tpsList[i-1].kode_tp) + ')' : '')"></option>
+                                <option :value="i" x-text="'Sumatif ' + i + (tpsList[i-1] ? ' (' + tpsList[i-1].kode_tp + (tpsList[i-1].deskripsi ? ' - ' + tpsList[i-1].deskripsi.slice(0, 30) : '') + ')' : '')"></option>
                             </template>
                         </select>
                         <p class="text-[10px] text-blue-700 dark:text-blue-300">

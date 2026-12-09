@@ -21,7 +21,6 @@ class TujuanPembelajaran extends Model
         'semester',
         'kode_tp',
         'deskripsi',
-        'ringkasan_materi',
         'urutan',
         'is_active',
     ];

@@ -298,7 +298,6 @@
                             <th class="py-3 px-3 text-center w-12">No</th>
                             <th class="py-3 px-3 text-center w-24">Kode TP</th>
                             <th class="py-3 px-4 text-start">Uraian Tujuan Pembelajaran (TP)</th>
-                            <th class="py-3 px-4 text-start w-56">Ringkasan Materi (Frasa Rapor)</th>
                             <th class="py-3 px-3 text-center w-40">Elemen CP (Opsional)</th>
                             <th class="py-3 px-3 text-center w-20">Semester</th>
                             <th class="py-3 px-4 text-end w-24">Aksi</th>
@@ -317,11 +316,6 @@
                                     <div class="font-medium text-gray-800 dark:text-white leading-relaxed">
                                         {{ $tp->deskripsi }}
                                     </div>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <span class="text-xs text-gray-600 dark:text-gray-300 font-medium">
-                                        {{ $tp->ringkasan_materi ?: '-' }}
-                                    </span>
                                 </td>
                                 <!-- Elemen CP Opsional -->
                                 <td class="py-3 px-3 text-center">
@@ -356,7 +350,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-12 text-center text-gray-400">
+                                <td colspan="6" class="py-12 text-center text-gray-400">
                                     <i class="fa-solid fa-list-check text-3xl mb-2 text-gray-300 dark:text-gray-600 block"></i>
                                     <span class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1">Belum ada Tujuan Pembelajaran (TP) untuk mapel ini.</span>
                                     <span class="block text-[11px] text-gray-400 mb-3">Anda bisa langsung menambahkan TP tanpa harus mengisi CP terlebih dahulu.</span>
@@ -426,12 +420,6 @@
                     <textarea name="deskripsi" rows="3" required placeholder="Contoh: Peserta didik mampu menganalisis struktur dan kaidah kebahasaan teks argumentasi..." class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden"></textarea>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Ringkasan Materi (Frasa Rapor):</label>
-                    <input type="text" name="ringkasan_materi" placeholder="Contoh: Teks Argumentasi & Kaidah Kebahasaan" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
-                    <span class="text-[10px] text-gray-400 mt-0.5 block">Digunakan sistem untuk menghasilkan kalimat deskripsi capaian rapor secara ringkas dan rapi.</span>
-                </div>
-
                 <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
                     <button type="button" @click="isAddTpOpen = false" class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800">
                         Batal
@@ -484,11 +472,6 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Uraian Lengkap Tujuan Pembelajaran (TP): *</label>
                     <textarea name="deskripsi" x-model="editTpData.deskripsi" rows="3" required class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden"></textarea>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Ringkasan Materi (Frasa Rapor):</label>
-                    <input type="text" name="ringkasan_materi" x-model="editTpData.ringkasan_materi" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3.5 py-2 text-xs text-gray-800 dark:text-white focus:border-brand-500 focus:outline-hidden">
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
