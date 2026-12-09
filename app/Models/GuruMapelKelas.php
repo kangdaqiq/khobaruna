@@ -19,6 +19,9 @@ class GuruMapelKelas extends Model
         'bobot_harian',
         'bobot_sts',
         'bobot_sas',
+        'is_locked',
+        'locked_at',
+        'locked_by',
         'sync_id',
     ];
 
@@ -27,6 +30,8 @@ class GuruMapelKelas extends Model
         'bobot_harian' => 'integer',
         'bobot_sts' => 'integer',
         'bobot_sas' => 'integer',
+        'is_locked' => 'boolean',
+        'locked_at' => 'datetime',
     ];
 
     public function school()
@@ -47,6 +52,11 @@ class GuruMapelKelas extends Model
     public function kelas()
     {
         return $this->belongsTo(Kelas::class, 'kelas_id');
+    }
+
+    public function lockedBy()
+    {
+        return $this->belongsTo(User::class, 'locked_by');
     }
 }
 

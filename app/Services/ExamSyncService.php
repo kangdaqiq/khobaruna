@@ -207,6 +207,14 @@ class ExamSyncService
             ->where('mapel_id', $mapelId)
             ->first();
 
+        if ($gmk && $gmk->is_locked) {
+            return [
+                'success' => false,
+                'message' => "Nilai {$mapel->nama_mapel} kelas {$kelas->nama_kelas} sedang dikunci oleh Administrator.",
+                'updated_count' => 0,
+            ];
+        }
+
         $guruId = $gmk ? $gmk->guru_id : 1;
         $jumlahSumatif = $gmk && $gmk->jumlah_sumatif ? $gmk->jumlah_sumatif : 3;
         $bobotHarian = $gmk && isset($gmk->bobot_harian) ? (int)$gmk->bobot_harian : 50;

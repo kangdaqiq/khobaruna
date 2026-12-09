@@ -112,6 +112,45 @@
                 </div>
             </form>
         </div>
+
+        <!-- Panel Kunci Nilai Massal (Khusus Admin) -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+                    <i class="fa-solid fa-lock text-sm"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
+                        Kontrol Kunci Nilai Peninjauan (Admin)
+                    </h3>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                        Saat ini <strong class="text-rose-600 dark:text-rose-400">{{ $lockedCount ?? 0 }}</strong> dari {{ $assignments->count() }} mapel terkunci. Mapel yang dikunci tidak dapat diubah oleh guru hingga kunci dibuka Admin.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <form method="POST" action="{{ route('penilaian.lock-completed') }}" onsubmit="return confirm('Kunci semua mapel yang progresnya sudah 100%?')">
+                    @csrf
+                    <button type="submit" @disabled(($readyToLockCount ?? 0) === 0)
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-theme-xs hover:bg-rose-700 transition disabled:opacity-45 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Kunci Semua 100% ({{ $readyToLockCount ?? 0 }})</span>
+                    </button>
+                </form>
+
+                @if(($lockedCount ?? 0) > 0)
+                    <form method="POST" action="{{ route('penilaian.unlock-all') }}" onsubmit="return confirm('Buka semua kunci nilai mapel agar guru dapat mengedit kembali?')">
+                        @csrf
+                        <button type="submit"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition">
+                            <i class="fa-solid fa-lock-open"></i>
+                            <span>Buka Semua Kunci ({{ $lockedCount }})</span>
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
     @endif
 
     @if(!empty($error))
@@ -183,14 +222,22 @@
         @forelse($assignments as $assign)
             <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900 flex flex-col justify-between hover:border-brand-500/50 transition">
                 <div>
-                    <!-- Badge Kelas & Kelompok -->
+                    <!-- Badge Kelas, Status Kunci & Kelompok -->
                     <div class="flex items-center justify-between gap-2 mb-3">
                         <span class="rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400 px-3 py-1 font-bold text-xs">
                             {{ $assign->kelas?->nama_kelas ?? 'Kelas -' }}
                         </span>
-                        <span class="rounded bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:text-gray-400">
-                            {{ $assign->mapel?->kelompok ?? 'Umum' }}
-                        </span>
+                        <div class="flex items-center gap-1.5">
+                            @if($assign->is_locked)
+                                <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-400" title="Nilai telah ditinjau & dikunci Admin">
+                                    <i class="fa-solid fa-lock text-[10px]"></i>
+                                    <span>Terkunci</span>
+                                </span>
+                            @endif
+                            <span class="rounded bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:text-gray-400">
+                                {{ $assign->mapel?->kelompok ?? 'Umum' }}
+                            </span>
+                        </div>
                     </div>
 
                     <!-- Judul Mapel -->
@@ -232,12 +279,43 @@
                     </div>
                 </div>
 
-                <!-- Tombol Aksi Input Nilai -->
-                <div class="mt-5 pt-3">
-                    <a href="{{ route('penilaian.input', [$assign->kelas_id, $assign->mapel_id]) }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-theme-xs hover:bg-brand-600 transition">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                        <span>Input & Kelola Nilai</span>
-                    </a>
+                <!-- Tombol Aksi Input Nilai & Kunci (Admin) -->
+                <div class="mt-5 pt-3 flex items-center gap-2">
+                    @if($assign->is_locked && empty($isAdmin))
+                        <a href="{{ route('penilaian.input', [$assign->kelas_id, $assign->mapel_id]) }}"
+                            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition">
+                            <i class="fa-solid fa-lock"></i>
+                            <span>Lihat Nilai (Terkunci)</span>
+                        </a>
+                    @else
+                        <a href="{{ route('penilaian.input', [$assign->kelas_id, $assign->mapel_id]) }}"
+                            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-semibold text-white shadow-theme-xs hover:bg-brand-600 transition">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>{{ !empty($isAdmin) ? 'Tinjau & Kelola Nilai' : 'Input & Kelola Nilai' }}</span>
+                        </a>
+                    @endif
+
+                    @if(!empty($isAdmin))
+                        <form method="POST" action="{{ route('penilaian.toggle-lock', [$assign->kelas_id, $assign->mapel_id]) }}">
+                            @csrf
+                            <input type="hidden" name="locked" value="{{ $assign->is_locked ? '0' : '1' }}">
+                            @if($assign->is_locked)
+                                <button type="submit"
+                                    class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition"
+                                    title="Buka kunci nilai agar guru bisa mengedit kembali">
+                                    <i class="fa-solid fa-lock-open"></i>
+                                    <span>Buka</span>
+                                </button>
+                            @else
+                                <button type="submit"
+                                    class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition"
+                                    title="Kunci nilai mapel ini setelah ditinjau">
+                                    <i class="fa-solid fa-lock"></i>
+                                    <span>Kunci</span>
+                                </button>
+                            @endif
+                        </form>
+                    @endif
                 </div>
             </div>
         @empty

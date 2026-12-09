@@ -36,7 +36,7 @@ class PenilaianController extends Controller
                       ($role === User::ROLE_WAKA_KURIKULUM && $mode === 'mengajar');
 
         // Query penugasan mengajar
-        $query = GuruMapelKelas::with(['guru', 'mapel', 'kelas.siswas']);
+        $query = GuruMapelKelas::with(['guru', 'mapel', 'kelas.siswas', 'lockedBy']);
 
         if ($isGuruMode) {
             // Guru & Wali Kelas (atau Waka Kurikulum saat membuka Kelas Saya)
@@ -86,6 +86,8 @@ class PenilaianController extends Controller
         $mapels = !$isGuruMode ? Mapel::orderBy('nama_mapel')->get() : collect();
         $isAdmin = $role === User::ROLE_ADMIN;
         $sampleBobot = GuruMapelKelas::first();
+        $lockedCount = $assignments->where('is_locked', true)->count();
+        $readyToLockCount = $assignments->filter(fn ($a) => !$a->is_locked && $a->progress === 100 && $a->total_siswa > 0)->count();
 
         return view('pages.penilaian.index', [
             'assignments' => $assignments,
@@ -93,6 +95,8 @@ class PenilaianController extends Controller
             'isGuruMode' => $isGuruMode,
             'isWaka' => $role === User::ROLE_WAKA_KURIKULUM,
             'isAdmin' => $isAdmin,
+            'lockedCount' => $lockedCount,
+            'readyToLockCount' => $readyToLockCount,
             'bobotHarian' => $sampleBobot?->bobot_harian ?? 50,
             'bobotSts' => $sampleBobot?->bobot_sts ?? 20,
             'bobotSas' => $sampleBobot?->bobot_sas ?? 30,
@@ -127,7 +131,7 @@ class PenilaianController extends Controller
             ->get()
             ->keyBy('siswa_id');
 
-        $assignedGuru = GuruMapelKelas::with('guru')
+        $assignedGuru = GuruMapelKelas::with(['guru', 'lockedBy'])
             ->where('kelas_id', $kelas->id)
             ->where('mapel_id', $mapel->id)
             ->first();
@@ -151,6 +155,8 @@ class PenilaianController extends Controller
         // Ambil daftar ujian dari CBT Exam Web untuk modal penarikan nilai
         $cbtExams = $examSyncService->getAvailableExamsForMapel($mapel->id);
         $isAdmin = Auth::user()?->role === User::ROLE_ADMIN;
+        $isLocked = (bool) $assignedGuru?->is_locked;
+        $isReadOnly = !$hasTp || ($isLocked && !$isAdmin);
 
         return view('pages.penilaian.input', compact(
             'kelas',
@@ -168,7 +174,9 @@ class PenilaianController extends Controller
             'activeTahunAjaran',
             'activeSemester',
             'cbtExams',
-            'isAdmin'
+            'isAdmin',
+            'isLocked',
+            'isReadOnly'
         ));
     }
 
@@ -193,6 +201,10 @@ class PenilaianController extends Controller
         $guruId = $user->guru?->id;
 
         $assigned = GuruMapelKelas::where('kelas_id', $kelas->id)->where('mapel_id', $mapel->id)->first();
+        if ($assigned?->is_locked && !$isAdmin) {
+            return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
+                ->with('error', 'Nilai mata pelajaran ini telah dikunci oleh Administrator setelah peninjauan. Perubahan oleh guru dinonaktifkan hingga Admin membuka kunci.');
+        }
         if (!$guruId) {
             $guruId = $assigned?->guru_id ?? 1;
         }
@@ -397,6 +409,13 @@ class PenilaianController extends Controller
     {
         $this->authorizeTeacherForClassAndMapel($kelas, $mapel);
 
+        $isAdmin = Auth::user()?->role === User::ROLE_ADMIN;
+        $assigned = GuruMapelKelas::where('kelas_id', $kelas->id)->where('mapel_id', $mapel->id)->first();
+        if ($assigned?->is_locked && !$isAdmin) {
+            return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
+                ->with('error', 'Nilai mata pelajaran ini telah dikunci oleh Administrator. Penarikan nilai CBT oleh guru dinonaktifkan hingga kunci dibuka.');
+        }
+
         $hasTp = \App\Models\TujuanPembelajaran::where('mapel_id', $mapel->id)
             ->where('tingkat', $kelas->tingkat)
             ->exists();
@@ -427,6 +446,13 @@ class PenilaianController extends Controller
     public function syncCbt(Request $request, Kelas $kelas, Mapel $mapel, ExamSyncService $examSyncService)
     {
         $this->authorizeTeacherForClassAndMapel($kelas, $mapel);
+
+        $isAdmin = Auth::user()?->role === User::ROLE_ADMIN;
+        $assigned = GuruMapelKelas::where('kelas_id', $kelas->id)->where('mapel_id', $mapel->id)->first();
+        if ($assigned?->is_locked && !$isAdmin) {
+            return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
+                ->with('error', 'Nilai mata pelajaran ini telah dikunci oleh Administrator. Penarikan nilai CBT oleh guru dinonaktifkan hingga kunci dibuka.');
+        }
 
         $hasTp = \App\Models\TujuanPembelajaran::where('mapel_id', $mapel->id)
             ->where('tingkat', $kelas->tingkat)
@@ -468,6 +494,95 @@ class PenilaianController extends Controller
 
         return redirect()->route('penilaian.input', [$kelas->id, $mapel->id])
             ->with('error', $result['message']);
+    }
+
+    /**
+     * Kunci atau Buka Kunci Nilai Mapel & Kelas (Khusus Administrator)
+     */
+    public function toggleLock(Request $request, Kelas $kelas, Mapel $mapel)
+    {
+        if (Auth::user()?->role !== User::ROLE_ADMIN) {
+            abort(403, 'Akses Ditolak: Hanya Administrator yang dapat mengunci atau membuka kunci nilai.');
+        }
+
+        $assigned = GuruMapelKelas::where('kelas_id', $kelas->id)
+            ->where('mapel_id', $mapel->id)
+            ->firstOrFail();
+
+        $nextState = $request->has('locked')
+            ? $request->boolean('locked')
+            : !$assigned->is_locked;
+
+        $assigned->update([
+            'is_locked' => $nextState,
+            'locked_at' => $nextState ? now() : null,
+            'locked_by' => $nextState ? Auth::id() : null,
+        ]);
+
+        $statusMsg = $nextState
+            ? "Nilai {$mapel->nama_mapel} kelas {$kelas->nama_kelas} berhasil DIKUNCI. Guru tidak dapat mengedit nilai hingga kunci dibuka."
+            : "Kunci nilai {$mapel->nama_mapel} kelas {$kelas->nama_kelas} berhasil DIBUKA. Guru kini dapat mengedit nilai kembali.";
+
+        return back()->with('success', $statusMsg);
+    }
+
+    /**
+     * Kunci massal semua mapel & kelas yang progresnya sudah 100% (Khusus Administrator)
+     */
+    public function lockCompleted(PenilaianProgressService $progressService)
+    {
+        if (Auth::user()?->role !== User::ROLE_ADMIN) {
+            abort(403, 'Akses Ditolak: Hanya Administrator yang dapat mengunci nilai.');
+        }
+
+        $school = School::first();
+        $activeTahunAjaran = $school->tahun_ajaran ?? '2025/2026';
+        $activeSemester = $school->semester ?? '2';
+        $semesterVariants = ($activeSemester == '2' || strtolower($activeSemester) === 'genap') ? ['2', 'Genap'] : ['1', 'Ganjil'];
+
+        $assignments = $progressService->attachProgressToAssignments(
+            GuruMapelKelas::with(['kelas.siswas'])->where('is_locked', false)->get(),
+            $activeTahunAjaran,
+            $semesterVariants
+        );
+
+        $readyIds = $assignments
+            ->filter(fn ($a) => $a->progress === 100 && $a->total_siswa > 0)
+            ->pluck('id');
+
+        if ($readyIds->isEmpty()) {
+            return back()->with('error', 'Tidak ada nilai mapel berstatus 100% yang belum dikunci.');
+        }
+
+        $lockedCount = GuruMapelKelas::whereIn('id', $readyIds)->update([
+            'is_locked' => true,
+            'locked_at' => now(),
+            'locked_by' => Auth::id(),
+        ]);
+
+        return back()->with('success', "{$lockedCount} nilai mapel yang sudah lengkap 100% berhasil dikunci.");
+    }
+
+    /**
+     * Buka kunci semua mapel & kelas yang sedang dikunci (Khusus Administrator)
+     */
+    public function unlockAll()
+    {
+        if (Auth::user()?->role !== User::ROLE_ADMIN) {
+            abort(403, 'Akses Ditolak: Hanya Administrator yang dapat membuka kunci nilai.');
+        }
+
+        $unlockedCount = GuruMapelKelas::where('is_locked', true)->update([
+            'is_locked' => false,
+            'locked_at' => null,
+            'locked_by' => null,
+        ]);
+
+        if ($unlockedCount === 0) {
+            return back()->with('error', 'Saat ini tidak ada nilai mapel yang sedang terkunci.');
+        }
+
+        return back()->with('success', "{$unlockedCount} kunci nilai mapel berhasil dibuka kembali.");
     }
 
     /**

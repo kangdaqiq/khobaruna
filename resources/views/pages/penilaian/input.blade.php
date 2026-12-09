@@ -259,6 +259,12 @@
             <div>
                 <h2 class="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
                     <span>Lembar Penilaian: {{ $mapel->nama_mapel }}</span>
+                    @if(!empty($isLocked))
+                        <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-400">
+                            <i class="fa-solid fa-lock text-[10px]"></i>
+                            <span>Nilai Dikunci</span>
+                        </span>
+                    @endif
                 </h2>
                 <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                     <span class="inline-flex items-center gap-1 font-semibold text-brand-600 dark:text-brand-400">
@@ -282,15 +288,35 @@
             </div>
         </div>
 
-        <!-- Tombol Aksi Cepat: Tarik Nilai CBT Exam & Kelola TP -->
+        <!-- Tombol Aksi Cepat: Tarik Nilai CBT Exam, Kelola TP & Kunci Nilai (Admin) -->
         <div class="flex flex-wrap items-center gap-2.5">
+            @if(!empty($isAdmin))
+                <form method="POST" action="{{ route('penilaian.toggle-lock', [$kelas->id, $mapel->id]) }}">
+                    @csrf
+                    <input type="hidden" name="locked" value="{{ !empty($isLocked) ? '0' : '1' }}">
+                    @if(!empty($isLocked))
+                        <button type="submit"
+                            class="inline-flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 shadow-theme-xs transition">
+                            <i class="fa-solid fa-lock-open text-xs"></i>
+                            <span>Buka Kunci Nilai</span>
+                        </button>
+                    @else
+                        <button type="submit"
+                            class="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 px-3.5 py-2 text-xs font-semibold text-white shadow-theme-xs transition">
+                            <i class="fa-solid fa-lock text-xs"></i>
+                            <span>Kunci Nilai</span>
+                        </button>
+                    @endif
+                </form>
+            @endif
+
             <a href="{{ route('kurikulum.cp-tp.index', ['mapel_id' => $mapel->id, 'tingkat' => $kelas->tingkat]) }}" target="_blank" class="inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-3.5 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 shadow-theme-xs transition" title="Kelola Tujuan Pembelajaran (TP) untuk mapel ini">
                 <i class="fa-solid fa-bullseye text-brand-500 text-xs"></i>
                 <span>Kelola CP & TP</span>
             </a>
 
             <!-- Tombol Tarik Nilai dari CBT Exam Web (Bisa Pilih SAS, STS, atau Asesmen Harian) -->
-            <button type="button" @click="modalSyncCbt = true" @disabled(!$hasTp)
+            <button type="button" @click="modalSyncCbt = true" @disabled(!empty($isReadOnly))
                 class="inline-flex items-center gap-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-xs font-semibold shadow-theme-xs transition disabled:opacity-50 disabled:cursor-not-allowed">
                 <i class="fa-solid fa-cloud-arrow-down text-sm"></i>
                 <span>Tarik Nilai CBT Exam</span>
@@ -299,7 +325,7 @@
                 @endif
             </button>
 
-            <button type="button" @click="generateAllCapaian()" @disabled(!$hasTp)
+            <button type="button" @click="generateAllCapaian()" @disabled(!empty($isReadOnly))
                 class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 px-3.5 py-2 text-xs font-semibold shadow-theme-xs transition disabled:opacity-50 disabled:cursor-not-allowed" title="Otomatis hasilkan narasi capaian seluruh siswa berdasarkan ketercapaian TP & KKM">
                 <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
                 <span>Generate Semua Capaian (TP & KKM)</span>
@@ -319,6 +345,45 @@
         <div class="rounded-xl border border-rose-200 bg-rose-50/80 p-4 text-xs font-medium text-rose-800 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-300 flex items-center gap-2.5">
             <i class="fa-solid fa-circle-exclamation text-rose-600 text-sm"></i>
             <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
+    @if(!empty($isLocked))
+        <div class="rounded-2xl border border-rose-200 bg-rose-50/80 p-4 dark:border-rose-800/50 dark:bg-rose-950/30">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400">
+                        <i class="fa-solid fa-lock text-base"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-rose-900 dark:text-rose-300">
+                            Nilai Mata Pelajaran Ini Telah Dikunci Administrator
+                        </h4>
+                        <p class="text-xs text-rose-800 dark:text-rose-400 mt-0.5">
+                            @if(!empty($isAdmin))
+                                Status saat ini <strong>terkunci untuk guru</strong> (hanya Admin yang dapat membuka kunci atau mengubah nilai).
+                            @else
+                                Nilai sudah ditinjau dan dikunci oleh Administrator. Seluruh kolom input, generate capaian, dan penarikan CBT dinonaktifkan hingga kunci dibuka oleh Admin.
+                            @endif
+                            @if($assignedGuru?->locked_at)
+                                <span class="block text-[11px] text-rose-600 dark:text-rose-400/80 mt-1">
+                                    Dikunci pada {{ $assignedGuru->locked_at->format('d/m/Y H:i') }}{{ $assignedGuru->lockedBy ? ' oleh ' . $assignedGuru->lockedBy->name : '' }}.
+                                </span>
+                            @endif
+                        </p>
+                    </div>
+                </div>
+                @if(!empty($isAdmin))
+                    <form method="POST" action="{{ route('penilaian.toggle-lock', [$kelas->id, $mapel->id]) }}" class="shrink-0">
+                        @csrf
+                        <input type="hidden" name="locked" value="0">
+                        <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-theme-xs transition">
+                            <i class="fa-solid fa-lock-open"></i>
+                            <span>Buka Kunci Sekarang</span>
+                        </button>
+                    </form>
+                @endif
+            </div>
         </div>
     @endif
 
@@ -583,7 +648,7 @@
                                                 name="nilai[{{ $s->id }}][sumatif_{{ $i }}]"
                                                 x-model="scores[{{ $s->id }}].s{{ $i }}"
                                                 @input="recalculate({{ $s->id }})"
-                                                @disabled(!$hasTp)
+                                                @disabled(!empty($isReadOnly))
                                                 placeholder="0-100"
                                                 class="w-16 text-center rounded-lg border py-1.5 px-1 text-xs font-mono font-bold focus:outline-hidden transition disabled:opacity-50 disabled:cursor-not-allowed"
                                                 :class="{
@@ -620,7 +685,7 @@
                                         name="nilai[{{ $s->id }}][sts]"
                                         x-model="scores[{{ $s->id }}].sts"
                                         @input="recalculate({{ $s->id }})"
-                                        @disabled(!$hasTp)
+                                        @disabled(!empty($isReadOnly))
                                         placeholder="0-100"
                                         class="w-20 text-center rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-900/20 px-1.5 py-1.5 text-xs text-amber-900 dark:text-amber-200 font-mono font-bold focus:border-amber-500 focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed">
                                 </td>
@@ -631,7 +696,7 @@
                                         name="nilai[{{ $s->id }}][uas]"
                                         x-model="scores[{{ $s->id }}].uas"
                                         @input="recalculate({{ $s->id }})"
-                                        @disabled(!$hasTp)
+                                        @disabled(!empty($isReadOnly))
                                         placeholder="0-100"
                                         class="w-20 text-center rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50/50 dark:bg-purple-900/20 px-1.5 py-1.5 text-xs text-purple-900 dark:text-purple-200 font-mono font-bold focus:border-purple-500 focus:outline-hidden disabled:opacity-50 disabled:cursor-not-allowed">
                                 </td>
@@ -658,14 +723,14 @@
                                         <textarea
                                             name="nilai[{{ $s->id }}][capaian]"
                                             x-model="scores[{{ $s->id }}].capaian"
-                                            @disabled(!$hasTp)
+                                            @disabled(!empty($isReadOnly))
                                             rows="2"
                                             placeholder="Narasi capaian kompetensi rapor..."
                                             class="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-2.5 py-1.5 text-xs text-gray-800 dark:text-white placeholder-gray-400 focus:border-brand-500 focus:outline-hidden leading-relaxed resize-y disabled:opacity-50 disabled:cursor-not-allowed"></textarea>
 
                                         <button type="button"
                                             @click="generateCapaianForSiswa({{ $s->id }})"
-                                            @disabled(!$hasTp)
+                                            @disabled(!empty($isReadOnly))
                                             class="p-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition shrink-0 shadow-theme-xs mt-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
                                             title="Generate Otomatis Capaian Siswa Ini (Sesuai Standar Rapor Resmi)">
                                             <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
@@ -694,11 +759,11 @@
                 </div>
                 <div class="flex items-center gap-3">
                     <a href="{{ route('penilaian.index') }}" class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-2.5 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                        Batal
+                        {{ !empty($isLocked) && empty($isAdmin) ? 'Kembali' : 'Batal' }}
                     </a>
-                    <button type="submit" @disabled(!$hasTp) class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-xs font-semibold text-white shadow-theme-xs hover:bg-brand-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
-                        <i class="fa-solid fa-floppy-disk text-xs"></i>
-                        <span>Simpan Penilaian</span>
+                    <button type="submit" @disabled(!empty($isReadOnly)) class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-2.5 text-xs font-semibold text-white shadow-theme-xs hover:bg-brand-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid {{ !empty($isLocked) && empty($isAdmin) ? 'fa-lock' : 'fa-floppy-disk' }} text-xs"></i>
+                        <span>{{ !empty($isLocked) && empty($isAdmin) ? 'Nilai Dikunci Admin' : 'Simpan Penilaian' }}</span>
                     </button>
                 </div>
             </div>

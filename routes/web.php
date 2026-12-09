@@ -99,8 +99,11 @@ Route::prefix('rapor')->name('rapor.')->group(function () {
 Route::prefix('penilaian')->name('penilaian.')->group(function () {
     Route::get('/', [PenilaianController::class, 'index'])->name('index');
     Route::post('/bobot', [PenilaianController::class, 'updateBobot'])->name('bobot.update');
+    Route::post('/lock-completed', [PenilaianController::class, 'lockCompleted'])->name('lock-completed');
+    Route::post('/unlock-all', [PenilaianController::class, 'unlockAll'])->name('unlock-all');
     Route::get('/kelas/{kelas}/mapel/{mapel}', [PenilaianController::class, 'input'])->name('input');
     Route::post('/kelas/{kelas}/mapel/{mapel}', [PenilaianController::class, 'store'])->name('store');
+    Route::post('/kelas/{kelas}/mapel/{mapel}/toggle-lock', [PenilaianController::class, 'toggleLock'])->name('toggle-lock');
     Route::post('/kelas/{kelas}/mapel/{mapel}/sync-sas', [PenilaianController::class, 'syncSas'])->name('sync-sas');
     Route::post('/kelas/{kelas}/mapel/{mapel}/sync-cbt', [PenilaianController::class, 'syncCbt'])->name('sync-cbt');
     Route::get('/kelas/{kelas}/mapel/{mapel}/cbt-exams', [PenilaianController::class, 'getCbtExams'])->name('cbt-exams');
