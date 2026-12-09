@@ -1,6 +1,26 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $initialScores = [];
+    foreach ($siswas as $s) {
+        $n = $nilais[$s->id] ?? null;
+        $initialScores[$s->id] = [
+            's1' => $n?->sumatif_1 !== null ? (string) $n->sumatif_1 : '',
+            's2' => $n?->sumatif_2 !== null ? (string) $n->sumatif_2 : '',
+            's3' => $n?->sumatif_3 !== null ? (string) $n->sumatif_3 : '',
+            's4' => $n?->sumatif_4 !== null ? (string) $n->sumatif_4 : '',
+            's5' => $n?->sumatif_5 !== null ? (string) $n->sumatif_5 : '',
+            's6' => $n?->sumatif_6 !== null ? (string) $n->sumatif_6 : '',
+            'rataHarian' => $n?->rata_sumatif_harian !== null ? (string) $n->rata_sumatif_harian : '',
+            'sts' => $n?->nilai_uts !== null ? (string) $n->nilai_uts : '',
+            'uas' => $n?->nilai_uas !== null ? (string) $n->nilai_uas : '',
+            'akhir' => $n?->nilai_akhir !== null ? (string) $n->nilai_akhir : '',
+            'capaian' => (string) ($n?->capaian_kompetensi ?? ''),
+        ];
+    }
+@endphp
+
 <div x-data="{
     jumlahSumatif: {{ $jumlahSumatif }},
     bobotHarian: {{ $bobotHarian ?? 50 }},
@@ -8,32 +28,18 @@
     bobotSas: {{ $bobotSas ?? 30 }},
     kkmKelas: {{ $kelas->kkm ?? 75 }},
     tpCount: {{ $tpCount ?? $tps->count() }},
-    tpsList: {{ json_encode($tps->values()) }},
+    tpsList: @js($tps->values()),
     modalSyncCbt: false,
     syncTargetType: 'sas',
     syncSumatifIndex: 1,
     syncUjianId: '',
-    cbtExams: {{ json_encode($cbtExams ?? []) }},
-    scores: {},
+    cbtExams: @js($cbtExams ?? []),
+    scores: @js($initialScores),
 
     init() {
-        @foreach($siswas as $s)
-            @php $n = $nilais[$s->id] ?? null; @endphp
-            this.scores[{{ $s->id }}] = {
-                s1: '{{ $n?->sumatif_1 ?? '' }}',
-                s2: '{{ $n?->sumatif_2 ?? '' }}',
-                s3: '{{ $n?->sumatif_3 ?? '' }}',
-                s4: '{{ $n?->sumatif_4 ?? '' }}',
-                s5: '{{ $n?->sumatif_5 ?? '' }}',
-                s6: '{{ $n?->sumatif_6 ?? '' }}',
-                rataHarian: '{{ $n?->rata_sumatif_harian ?? '' }}',
-                sts: '{{ $n?->nilai_uts ?? '' }}',
-                uas: '{{ $n?->nilai_uas ?? '' }}',
-                akhir: '{{ $n?->nilai_akhir ?? '' }}',
-                capaian: '{{ addslashes($n?->capaian_kompetensi ?? '') }}'
-            };
-            this.recalculate({{ $s->id }});
-        @endforeach
+        Object.keys(this.scores).forEach((id) => {
+            this.recalculate(id);
+        });
     },
 
     setPresetRatio(harian, sts, sas) {
@@ -135,6 +141,7 @@
             let m = (tp.deskripsi && tp.deskripsi.trim() !== '')
                 ? tp.deskripsi.trim()
                 : (tp.kode_tp || ('TP ' + fallbackIndex));
+            m = m.replace(/\s+/g, ' ').trim();
             m = m.replace(/[\.\,\;]+$/, '').trim();
             m = m.replace(/^peserta\s+didik(?:\s+(?:mampu|dapat))?\s+/i, '').trim();
             if (m.length > 0) {
@@ -228,7 +235,7 @@
 
                 let materiStr = daftarMateri.length > 0 
                     ? daftarMateri.join(', ') 
-                    : 'materi mata pelajaran {{ addslashes($mapel->nama_mapel) }}';
+                    : ('materi mata pelajaran ' + @js($mapel->nama_mapel));
 
                 if (na >= 88) {
                     sc.capaian = 'Mencapai Kompetensi dengan sangat baik dalam hal ' + materiStr + '.';
