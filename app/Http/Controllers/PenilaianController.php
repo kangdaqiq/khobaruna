@@ -104,6 +104,23 @@ class PenilaianController extends Controller
         $lockedCount = $assignments->where('is_locked', true)->count();
         $readyToLockCount = $assignments->filter(fn ($a) => !$a->is_locked && $a->progress === 100 && $a->total_siswa > 0)->count();
 
+        // Filter status kunci (Terkunci / Terbuka) & status progres (100% / <100% / 0%)
+        $lockStatus = $request->input('lock_status');
+        if ($lockStatus === 'locked') {
+            $assignments = $assignments->filter(fn ($a) => (bool) $a->is_locked)->values();
+        } elseif ($lockStatus === 'unlocked') {
+            $assignments = $assignments->filter(fn ($a) => !$a->is_locked)->values();
+        }
+
+        $progressStatus = $request->input('progress_status');
+        if ($progressStatus === 'complete') {
+            $assignments = $assignments->filter(fn ($a) => (int) $a->progress === 100)->values();
+        } elseif ($progressStatus === 'incomplete') {
+            $assignments = $assignments->filter(fn ($a) => (int) $a->progress < 100)->values();
+        } elseif ($progressStatus === 'empty') {
+            $assignments = $assignments->filter(fn ($a) => (int) $a->progress === 0)->values();
+        }
+
         return view('pages.penilaian.index', [
             'assignments' => $assignments,
             'isGuru' => $isGuruMode,
@@ -112,6 +129,8 @@ class PenilaianController extends Controller
             'isAdmin' => $isAdmin,
             'lockedCount' => $lockedCount,
             'readyToLockCount' => $readyToLockCount,
+            'lockStatus' => $lockStatus,
+            'progressStatus' => $progressStatus,
             'bobotHarian' => $sampleBobot?->bobot_harian ?? 50,
             'bobotSts' => $sampleBobot?->bobot_sts ?? 20,
             'bobotSas' => $sampleBobot?->bobot_sas ?? 30,
