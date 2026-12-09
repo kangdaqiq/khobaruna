@@ -79,7 +79,18 @@ class PenilaianController extends Controller
             $query->get(),
             $activeTahunAjaran,
             $semesterVariants
-        );
+        )->sort(function ($a, $b) {
+            if ((int) $b->progress !== (int) $a->progress) {
+                return (int) $b->progress <=> (int) $a->progress;
+            }
+
+            $mapelCmp = strcmp((string) ($a->mapel?->nama_mapel ?? ''), (string) ($b->mapel?->nama_mapel ?? ''));
+            if ($mapelCmp !== 0) {
+                return $mapelCmp;
+            }
+
+            return strcmp((string) ($a->kelas?->nama_kelas ?? ''), (string) ($b->kelas?->nama_kelas ?? ''));
+        })->values();
 
         $gurus = !$isGuruMode ? Guru::orderBy('nama')->get() : collect();
         $kelases = !$isGuruMode ? Kelas::orderBy('nama_kelas')->get() : collect();
