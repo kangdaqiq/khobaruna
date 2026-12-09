@@ -84,6 +84,10 @@ class PenilaianController extends Controller
                 return (int) $b->progress <=> (int) $a->progress;
             }
 
+            if ((bool) $b->is_locked !== (bool) $a->is_locked) {
+                return (int) $b->is_locked <=> (int) $a->is_locked;
+            }
+
             $mapelCmp = strcmp((string) ($a->mapel?->nama_mapel ?? ''), (string) ($b->mapel?->nama_mapel ?? ''));
             if ($mapelCmp !== 0) {
                 return $mapelCmp;
