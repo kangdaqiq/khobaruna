@@ -41,9 +41,9 @@ class DashboardController extends Controller
     }
 
     /**
-     * 1. Dashboard Super Admin
+     * 1. Dashboard Super Admin (Ringkasan Master Data + Monitoring Progres Penilaian Semester Aktif)
      */
-    public function admin()
+    public function admin(Request $request, PenilaianProgressService $progressService)
     {
         $school = School::first();
         $counts = [
@@ -54,15 +54,135 @@ class DashboardController extends Controller
             'users' => User::count(),
         ];
 
+        $defaultTahunAjaran = $school->tahun_ajaran ?? '2025/2026';
+        $defaultSemester = $school->semester ?? '2';
+        $selectedTahunAjaran = $request->query('tahun_ajaran', $defaultTahunAjaran);
+        $selectedSemester = $request->query('semester', $defaultSemester);
+        $isGenap = ($selectedSemester == '2' || strtolower((string) $selectedSemester) === 'genap');
+        $semesterLabel = $isGenap ? '2 (Genap)' : '1 (Ganjil)';
+        $semesterVariants = $isGenap ? ['2', 'Genap'] : ['1', 'Ganjil'];
+
+        $tahunAjaranOptions = Nilai::query()
+            ->whereNotNull('tahun_ajaran')
+            ->distinct()
+            ->pluck('tahun_ajaran')
+            ->push($defaultTahunAjaran)
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        // Hitung progres penilaian per (kelas, mapel) berbasis slot komponen
+        $rawAssignments = GuruMapelKelas::with(['guru', 'mapel', 'kelas.siswas'])->get();
+        $assignments = $progressService->attachProgressToAssignments(
+            $rawAssignments,
+            $selectedTahunAjaran,
+            $semesterVariants
+        );
+
+        $totalSlots = (int) $assignments->sum('total_slots');
+        $filledSlots = (int) $assignments->sum('filled_slots');
+        $overallProgress = 0;
+        if ($totalSlots > 0) {
+            $overallProgress = $filledSlots >= $totalSlots
+                ? 100
+                : max($filledSlots > 0 ? 1 : 0, (int) floor(($filledSlots / $totalSlots) * 100));
+        }
+
+        $monitoring = [
+            'total_assignments' => $assignments->count(),
+            'total_slots' => $totalSlots,
+            'filled_slots' => $filledSlots,
+            'overall_progress' => $overallProgress,
+            'complete_count' => $assignments->where('progress', 100)->count(),
+            'incomplete_count' => $assignments->filter(fn ($a) => $a->progress > 0 && $a->progress < 100)->count(),
+            'empty_count' => $assignments->where('progress', 0)->count(),
+            'locked_count' => $assignments->where('is_locked', true)->count(),
+            'ready_to_lock_count' => $assignments->filter(fn ($a) => !$a->is_locked && $a->progress === 100 && $a->total_siswa > 0)->count(),
+        ];
+
+        // Rekap per Rombel / Kelas (nilai mapel + kunci + presensi + catatan walas)
+        $assignmentsByKelas = $assignments->groupBy('kelas_id');
+        $absensiByKelas = AbsensiSiswa::query()
+            ->where('tahun_ajaran', $selectedTahunAjaran)
+            ->whereIn('semester', $semesterVariants)
+            ->get()
+            ->groupBy('kelas_id');
+
+        $kelasProgress = Kelas::with(['waliKelas', 'siswas'])
+            ->orderBy('tingkat')
+            ->orderBy('nama_kelas')
+            ->get()
+            ->map(function (Kelas $kelas) use ($assignmentsByKelas, $absensiByKelas) {
+                $kAssigns = $assignmentsByKelas->get($kelas->id, collect());
+                $kAbsensi = $absensiByKelas->get($kelas->id, collect());
+                $totalSiswa = $kelas->siswas->count();
+
+                $kTotalSlots = (int) $kAssigns->sum('total_slots');
+                $kFilledSlots = (int) $kAssigns->sum('filled_slots');
+                $kProgress = 0;
+                if ($kTotalSlots > 0) {
+                    $kProgress = $kFilledSlots >= $kTotalSlots
+                        ? 100
+                        : max($kFilledSlots > 0 ? 1 : 0, (int) floor(($kFilledSlots / $kTotalSlots) * 100));
+                }
+
+                return (object) [
+                    'id' => $kelas->id,
+                    'nama_kelas' => $kelas->nama_kelas,
+                    'tingkat' => $kelas->tingkat,
+                    'wali_kelas_nama' => $kelas->waliKelas?->nama ?? $kelas->wali_kelas_nama ?? '-',
+                    'total_siswa' => $totalSiswa,
+                    'total_mapel' => $kAssigns->count(),
+                    'complete_mapel' => $kAssigns->where('progress', 100)->count(),
+                    'locked_mapel' => $kAssigns->where('is_locked', true)->count(),
+                    'total_slots' => $kTotalSlots,
+                    'filled_slots' => $kFilledSlots,
+                    'progress' => $kProgress,
+                    'absensi_count' => $kAbsensi->count(),
+                    'catatan_count' => $kAbsensi->filter(fn ($a) => !empty(trim((string) $a->catatan_wali_kelas)))->count(),
+                    'p5_count' => $kAbsensi->filter(fn ($a) => !empty(trim((string) $a->catatan_kokurikuler)))->count(),
+                ];
+            });
+
+        $readyToLockList = $assignments
+            ->filter(fn ($a) => !$a->is_locked && $a->progress === 100 && $a->total_siswa > 0)
+            ->sort(function ($a, $b) {
+                $kCmp = strcmp((string) ($a->kelas?->nama_kelas ?? ''), (string) ($b->kelas?->nama_kelas ?? ''));
+                return $kCmp !== 0 ? $kCmp : strcmp((string) ($a->mapel?->nama_mapel ?? ''), (string) ($b->mapel?->nama_mapel ?? ''));
+            })
+            ->values();
+
+        $allIncomplete = $assignments
+            ->filter(fn ($a) => $a->progress < 100)
+            ->sort(function ($a, $b) {
+                if ((int) $a->progress !== (int) $b->progress) {
+                    return (int) $a->progress <=> (int) $b->progress;
+                }
+                return strcmp((string) ($a->kelas?->nama_kelas ?? ''), (string) ($b->kelas?->nama_kelas ?? ''));
+            })
+            ->values();
+
+        $needsAttentionCount = $allIncomplete->count();
+        $needsAttentionList = $allIncomplete->take(10);
+
         $recentSync = SyncLog::latest()->take(5)->get();
-        $recentUsers = User::latest()->take(6)->get();
 
         return view('pages.dashboard.admin', [
             'title' => 'Dashboard Super Admin - E-Rapor',
             'school' => $school,
             'counts' => $counts,
+            'selectedTahunAjaran' => $selectedTahunAjaran,
+            'selectedSemester' => $selectedSemester,
+            'isGenap' => $isGenap,
+            'semesterLabel' => $semesterLabel,
+            'tahunAjaranOptions' => $tahunAjaranOptions,
+            'monitoring' => $monitoring,
+            'kelasProgress' => $kelasProgress,
+            'readyToLockList' => $readyToLockList,
+            'needsAttentionList' => $needsAttentionList,
+            'needsAttentionCount' => $needsAttentionCount,
             'recentSync' => $recentSync,
-            'recentUsers' => $recentUsers,
         ]);
     }
 
