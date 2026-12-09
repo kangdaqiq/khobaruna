@@ -11,7 +11,9 @@ use App\Models\Nilai;
 use App\Models\School;
 use App\Models\Siswa;
 use App\Models\SyncLog;
+use App\Models\TujuanPembelajaran;
 use App\Models\User;
+use App\Services\PenilaianProgressService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -90,7 +92,7 @@ class DashboardController extends Controller
     /**
      * 3. Dashboard Wali Kelas
      */
-    public function waliKelas(Request $request)
+    public function waliKelas(Request $request, PenilaianProgressService $progressService)
     {
         $user = Auth::user();
         $school = School::first();
@@ -144,14 +146,23 @@ class DashboardController extends Controller
             $siswas = Siswa::where('kelas_id', $kelas->id)->orderBy('nama')->get();
             $siswaIds = $siswas->pluck('id');
 
-            $mapelIds = $kelas->guruMapelKelas()->pluck('mapel_id')->unique()->values();
+            $gmksByMapel = $kelas->guruMapelKelas()->get()->keyBy('mapel_id');
+            $mapelIds = $gmksByMapel->keys()->values();
             $totalMapel = $mapelIds->count();
+
+            $tpCountsByMapel = $mapelIds->isNotEmpty()
+                ? TujuanPembelajaran::query()
+                    ->selectRaw('mapel_id, COUNT(*) as total')
+                    ->whereIn('mapel_id', $mapelIds)
+                    ->where('tingkat', $kelas->tingkat)
+                    ->groupBy('mapel_id')
+                    ->pluck('total', 'mapel_id')
+                : collect();
 
             $nilaiQuery = Nilai::where('kelas_id', $kelas->id)
                 ->whereIn('siswa_id', $siswaIds)
                 ->where('tahun_ajaran', $tahunAjaran)
-                ->whereIn('semester', $semesterVariants)
-                ->whereNotNull('nilai_akhir');
+                ->whereIn('semester', $semesterVariants);
 
             if ($mapelIds->isNotEmpty()) {
                 $nilaiQuery->whereIn('mapel_id', $mapelIds);
@@ -177,25 +188,48 @@ class DashboardController extends Controller
                 ->filter(fn ($a) => !empty(trim((string) $a->catatan_wali_kelas)))
                 ->count();
 
-            $totalSlotNilai = $siswas->count() * $totalMapel;
-
             foreach ($siswas as $s) {
-                $siswaNilais = $nilaiBySiswa->get($s->id, collect());
-                $terisi = $siswaNilais->pluck('mapel_id')->unique()->count();
-                $totalNilaiTerisi += $terisi;
+                $siswaNilais = $nilaiBySiswa->get($s->id, collect())->keyBy('mapel_id');
+                $terisiLengkap = 0;
+                $studentFilledSlots = 0;
 
-                $s->nilai_terisi = $terisi;
+                foreach ($mapelIds as $mapelId) {
+                    $gmk = $gmksByMapel->get($mapelId);
+                    $bobotHarian = $gmk && isset($gmk->bobot_harian) ? (int) $gmk->bobot_harian : 50;
+                    $bobotSts = $gmk && isset($gmk->bobot_sts) ? (int) $gmk->bobot_sts : 20;
+                    $bobotSas = $gmk && isset($gmk->bobot_sas) ? (int) $gmk->bobot_sas : 30;
+                    $tpCount = (int) ($tpCountsByMapel->get($mapelId) ?? 0);
+
+                    $eval = $progressService->evaluateStudentRecord(
+                        $siswaNilais->get($mapelId),
+                        $bobotHarian > 0,
+                        $tpCount,
+                        $bobotSts > 0,
+                        $bobotSas > 0
+                    );
+
+                    $totalSlotNilai += $eval['total_slots'];
+                    $totalNilaiTerisi += $eval['filled_slots'];
+                    $studentFilledSlots += $eval['filled_slots'];
+
+                    if ($eval['is_complete']) {
+                        $terisiLengkap++;
+                    }
+                }
+
+                $s->nilai_terisi = $terisiLengkap;
                 $s->total_mapel = $totalMapel;
-                $s->rata_rata_nilai = $siswaNilais->isNotEmpty()
-                    ? round((float) $siswaNilais->avg('nilai_akhir'), 1)
+                $nilaiAkhirRows = $siswaNilais->whereNotNull('nilai_akhir');
+                $s->rata_rata_nilai = $nilaiAkhirRows->isNotEmpty()
+                    ? round((float) $nilaiAkhirRows->avg('nilai_akhir'), 1)
                     : null;
                 $s->absensi_rekap = $absensiBySiswa->get($s->id);
 
                 if ($totalMapel === 0) {
                     $s->status_nilai = 'belum_ada_mapel';
-                } elseif ($terisi === 0) {
+                } elseif ($studentFilledSlots === 0) {
                     $s->status_nilai = 'belum_dinilai';
-                } elseif ($terisi < $totalMapel) {
+                } elseif ($terisiLengkap < $totalMapel) {
                     $s->status_nilai = 'proses';
                 } else {
                     $s->status_nilai = 'lengkap';
@@ -205,7 +239,12 @@ class DashboardController extends Controller
         }
 
         $totalSiswa = $siswas->count();
-        $persenNilai = $totalSlotNilai > 0 ? (int) round(($totalNilaiTerisi / $totalSlotNilai) * 100) : 0;
+        $persenNilai = 0;
+        if ($totalSlotNilai > 0) {
+            $persenNilai = $totalNilaiTerisi >= $totalSlotNilai
+                ? 100
+                : max($totalNilaiTerisi > 0 ? 1 : 0, (int) floor(($totalNilaiTerisi / $totalSlotNilai) * 100));
+        }
 
         if ($totalSiswa === 0 || $totalMapel === 0) {
             $statusRaporLabel = 'Belum Ada Mapel';

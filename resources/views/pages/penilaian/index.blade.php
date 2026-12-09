@@ -207,17 +207,28 @@
                         </div>
                     @endif
 
-                    <!-- Progress Penilaian -->
-                    <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800">
-                        <div class="flex items-center justify-between text-xs mb-1.5">
+                    <!-- Progress Penilaian Berbasis Slot Komponen -->
+                    <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-2">
+                        <div class="flex items-center justify-between text-xs">
                             <span class="text-gray-500 dark:text-gray-400">Progres Penilaian:</span>
-                            <span class="font-semibold {{ $assign->progress == 100 ? 'text-emerald-600' : 'text-brand-600' }}">
-                                {{ $assign->filled_count }} / {{ $assign->total_siswa }} Siswa ({{ $assign->progress }}%)
+                            <span class="font-semibold {{ $assign->progress === 100 ? 'text-emerald-600 dark:text-emerald-400' : ($assign->progress > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400') }}">
+                                {{ $assign->filled_slots }} / {{ $assign->total_slots }} Slot ({{ $assign->progress }}%)
                             </span>
                         </div>
                         <div class="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
-                            <div class="h-full rounded-full {{ $assign->progress == 100 ? 'bg-emerald-500' : 'bg-brand-500' }}" style="width: {{ $assign->progress }}%"></div>
+                            <div class="h-full rounded-full transition-all duration-300 {{ $assign->progress === 100 ? 'bg-emerald-500' : ($assign->progress > 0 ? 'bg-amber-500' : 'bg-gray-300 dark:bg-gray-700') }}" style="width: {{ $assign->progress }}%"></div>
                         </div>
+                        <div class="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
+                            <span>Siswa Lengkap: <strong class="text-gray-700 dark:text-gray-200">{{ $assign->complete_students }} / {{ $assign->total_siswa }}</strong></span>
+                            @if($assign->progress === 100 && $assign->total_siswa > 0)
+                                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Semua Komponen Lengkap</span>
+                            @endif
+                        </div>
+                        @if(!empty($assign->missing_components))
+                            <div class="text-[11px] leading-relaxed text-amber-700 dark:text-amber-400 bg-amber-50/70 dark:bg-amber-500/10 rounded-lg px-2.5 py-1.5">
+                                <span class="font-semibold">Belum lengkap:</span> {{ implode(', ', $assign->missing_components) }}
+                            </div>
+                        @endif
                     </div>
                 </div>
 

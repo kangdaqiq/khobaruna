@@ -11,6 +11,7 @@ use App\Models\School;
 use App\Models\Siswa;
 use App\Models\User;
 use App\Services\ExamSyncService;
+use App\Services\PenilaianProgressService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class PenilaianController extends Controller
     /**
      * Halaman Utama Penilaian: Daftar Rombel & Mapel yang Diampu oleh Guru yang Sedang Login
      */
-    public function index(Request $request)
+    public function index(Request $request, PenilaianProgressService $progressService)
     {
         $user = Auth::user();
         $role = $user?->role ?? User::ROLE_ADMIN;
@@ -74,20 +75,11 @@ class PenilaianController extends Controller
         $activeSemester = $school->semester ?? '2';
         $semesterVariants = ($activeSemester == '2' || strtolower($activeSemester) === 'genap') ? ['2', 'Genap'] : ['1', 'Ganjil'];
 
-        $assignments = $query->get()->map(function ($assign) use ($activeTahunAjaran, $semesterVariants) {
-            $totalSiswa = $assign->kelas?->siswas->count() ?? 0;
-            $filledCount = Nilai::where('kelas_id', $assign->kelas_id)
-                ->where('mapel_id', $assign->mapel_id)
-                ->where('tahun_ajaran', $activeTahunAjaran)
-                ->whereIn('semester', $semesterVariants)
-                ->whereNotNull('nilai_akhir')
-                ->count();
-
-            $assign->total_siswa = $totalSiswa;
-            $assign->filled_count = $filledCount;
-            $assign->progress = $totalSiswa > 0 ? round(($filledCount / $totalSiswa) * 100) : 0;
-            return $assign;
-        });
+        $assignments = $progressService->attachProgressToAssignments(
+            $query->get(),
+            $activeTahunAjaran,
+            $semesterVariants
+        );
 
         $gurus = !$isGuruMode ? Guru::orderBy('nama')->get() : collect();
         $kelases = !$isGuruMode ? Kelas::orderBy('nama_kelas')->get() : collect();
