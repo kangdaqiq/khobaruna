@@ -212,19 +212,9 @@
         .pas-foto-box {
             width: 30mm;
             height: 40mm;
-            border: 1px solid #cbd5e1;
+            border: 1px solid #94a3b8;
             background: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
             margin-top: 4px;
-        }
-
-        .pas-foto-box img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
         }
 
         .kepsek-sign-block {
@@ -707,19 +697,9 @@
                 </tr>
             </table>
 
-            <!-- Pas Foto 3x4 & TTD Kepala Sekolah -->
+            <!-- Pas Foto 3x4 (Kosong untuk tempel manual) & TTD Kepala Sekolah -->
             <div class="identity-bottom">
-                <div class="pas-foto-box">
-                    @if($s->foto)
-                        <img src="{{ asset($s->foto) }}" alt="Foto {{ $s->nama }}">
-                    @else
-                        <svg viewBox="0 0 120 150" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                            <rect width="120" height="150" fill="#ffffff" />
-                            <circle cx="60" cy="48" r="24" fill="#9ca3af" />
-                            <path d="M18 148 C18 106 36 86 60 86 C84 86 102 106 102 148 Z" fill="#9ca3af" />
-                        </svg>
-                    @endif
-                </div>
+                <div class="pas-foto-box"></div>
 
                 <div class="kepsek-sign-block">
                     <div>{{ $titimangsaTempat }}, {{ $tanggalIdentitas }}</div>
