@@ -827,8 +827,8 @@
                     }
                 });
 
-                if (currentY > 10 && currentY < tbodyPagePx - 10) {
-                    const targetH = Math.max(0, tbodyPagePx - currentY - 8 + footerOffsetPx);
+                if (currentY > 10 && currentY < tbodyPagePx - 28) {
+                    const targetH = Math.max(0, tbodyPagePx - currentY - 28 + footerOffsetPx);
                     spacer.style.height = targetH + 'px';
                 } else if (footerOffsetPx > 0) {
                     spacer.style.height = footerOffsetPx + 'px';
