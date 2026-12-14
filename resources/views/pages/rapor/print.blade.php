@@ -710,7 +710,11 @@
                         </div>
                     </div>
                 </div>
-                <div class="last-page-spacer" style="height: 0;"></div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 0; border: none;">
+                            <div class="last-page-spacer" style="height: 0; font-size: 1px; line-height: 1px;">&nbsp;</div>
                         </td>
                     </tr>
                 </tbody>
