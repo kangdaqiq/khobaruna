@@ -34,7 +34,7 @@ class MapelController extends Controller
         $kelompokCounts = [
             'all' => Mapel::when($school, fn($q) => $q->where('school_id', $school->id))->count(),
             'Umum' => Mapel::when($school, fn($q) => $q->where('school_id', $school->id))->where('kelompok', 'Umum')->count(),
-            'Kejuruan' => Mapel::when($school, fn($q) => $q->where('school_id', $school->id))->where('kelompok', 'Kejuruan')->count(),
+            'Kejuruan' => Mapel::when($school, fn($q) => $q->where('school_id', $school->id))->whereIn('kelompok', ['Kejuruan', 'C2', 'C3'])->count(),
             'Muatan Lokal' => Mapel::when($school, fn($q) => $q->where('school_id', $school->id))->where('kelompok', 'Muatan Lokal')->count(),
         ];
 
@@ -46,7 +46,7 @@ class MapelController extends Controller
         $validated = $request->validate([
             'nama_mapel' => 'required|string|max:255',
             'kode_mapel' => 'nullable|string|max:50',
-            'kelompok' => 'required|in:Umum,Kejuruan,Muatan Lokal,Bimbingan',
+            'kelompok' => 'required|in:Umum,Kejuruan,C2,C3,Muatan Lokal,Bimbingan',
         ]);
 
         $school = School::first();
@@ -65,7 +65,7 @@ class MapelController extends Controller
         $validated = $request->validate([
             'nama_mapel' => 'required|string|max:255',
             'kode_mapel' => 'nullable|string|max:50',
-            'kelompok' => 'required|in:Umum,Kejuruan,Muatan Lokal,Bimbingan',
+            'kelompok' => 'required|in:Umum,Kejuruan,C2,C3,Muatan Lokal,Bimbingan',
         ]);
 
         $mapel->update($validated);

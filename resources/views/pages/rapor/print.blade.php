@@ -513,28 +513,45 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @if($groupedMapels['kejuruan']->isNotEmpty())
+                        @if($groupedMapels['c2']->isNotEmpty())
                             <tr>
                                 <td colspan="4" class="bg-group">C2. Dasar Program Keahlian</td>
                             </tr>
+                            @php $noC2 = 1; @endphp
+                            @foreach($groupedMapels['c2'] as $m)
+                                @php
+                                    $nilai = $sPenilaians->get($m->id);
+                                    $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
+                                    $capaian = $nilai ? $nilai->capaian_kompetensi : null;
+                                @endphp
+                                <tr>
+                                    <td class="text-center">{{ $noC2++ }}</td>
+                                    <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
+                                    <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
+                                    <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                </tr>
+                            @endforeach
                         @endif
 
-                        @php $noKejuruan = 1; @endphp
-                        @forelse($groupedMapels['kejuruan'] as $m)
-                            @php
-                                $nilai = $sPenilaians->get($m->id);
-                                $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
-                                $capaian = $nilai ? $nilai->capaian_kompetensi : null;
-                            @endphp
+                        @if($groupedMapels['c3']->isNotEmpty())
                             <tr>
-                                <td class="text-center">{{ $noKejuruan++ }}</td>
-                                <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
-                                <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
-                                <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                <td colspan="4" class="bg-group">C3. Kompetensi Keahlian</td>
                             </tr>
-                        @empty
-                            <!-- Jika tidak ada mapel kejuruan terpisah -->
-                        @endforelse
+                            @php $noC3 = 1; @endphp
+                            @foreach($groupedMapels['c3'] as $m)
+                                @php
+                                    $nilai = $sPenilaians->get($m->id);
+                                    $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
+                                    $capaian = $nilai ? $nilai->capaian_kompetensi : null;
+                                @endphp
+                                <tr>
+                                    <td class="text-center">{{ $noC3++ }}</td>
+                                    <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
+                                    <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
+                                    <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                </tr>
+                            @endforeach
+                        @endif
 
                         <!-- Muatan Lokal Jika Ada -->
                         @if($groupedMapels['mulok']->isNotEmpty())

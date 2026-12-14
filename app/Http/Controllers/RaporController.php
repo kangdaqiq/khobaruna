@@ -164,20 +164,37 @@ class RaporController extends Controller
             }
         }
 
-        // Kelompokkan mapel sesuai standar dokumen rapor:
-        // 1. Mata Pelajaran Umum
-        // 2. C2. Dasar Program Keahlian / Kejuruan
-        // 3. Muatan Lokal
+        // Kelompokkan mapel sesuai kolom `kelompok` di master Mapel (Umum, C2, C3, Muatan Lokal),
+        // dengan fallback kata kunci nama_mapel jika kelompok masih 'Kejuruan' umum atau kosong.
         $groupedMapels = [
             'umum' => collect(),
-            'kejuruan' => collect(),
+            'c2' => collect(),
+            'c3' => collect(),
             'mulok' => collect(),
         ];
 
         foreach ($mapels as $m) {
+            $kelompok = strtolower(trim($m->kelompok ?? ''));
             $nama = strtolower($m->nama_mapel);
-            if (str_contains($nama, 'lampung') || str_contains($nama, 'daerah') || str_contains($nama, 'muatan lokal')) {
+
+            if (in_array($kelompok, ['muatan lokal', 'mulok'])) {
                 $groupedMapels['mulok']->push($m);
+            } elseif ($kelompok === 'c2') {
+                $groupedMapels['c2']->push($m);
+            } elseif ($kelompok === 'c3') {
+                $groupedMapels['c3']->push($m);
+            } elseif ($kelompok === 'umum') {
+                $groupedMapels['umum']->push($m);
+            } elseif ($kelompok === 'kejuruan') {
+                if (str_contains($nama, 'c3') || str_contains($nama, 'konsentrasi') || str_contains($nama, 'kompetensi keahlian') || str_contains($nama, 'produk kreatif') || str_contains($nama, 'pkk') || str_contains($nama, 'pkl')) {
+                    $groupedMapels['c3']->push($m);
+                } else {
+                    $groupedMapels['c2']->push($m);
+                }
+            } elseif (str_contains($nama, 'lampung') || str_contains($nama, 'daerah') || str_contains($nama, 'muatan lokal')) {
+                $groupedMapels['mulok']->push($m);
+            } elseif (str_contains($nama, 'produk kreatif') || str_contains($nama, 'pkk') || str_contains($nama, 'pkl') || str_contains($nama, 'konsentrasi') || str_contains($nama, 'kompetensi keahlian')) {
+                $groupedMapels['c3']->push($m);
             } elseif (
                 str_contains($nama, 'otomotif') ||
                 str_contains($nama, 'busana') ||
@@ -189,11 +206,10 @@ class RaporController extends Controller
                 str_contains($nama, 'tekstil') ||
                 str_contains($nama, 'desain') ||
                 str_contains($nama, 'kejuruan') ||
-                str_contains($nama, 'produk kreatif') ||
                 str_contains($nama, 'bengkel') ||
                 str_contains($nama, 'injeksi')
             ) {
-                $groupedMapels['kejuruan']->push($m);
+                $groupedMapels['c2']->push($m);
             } else {
                 $groupedMapels['umum']->push($m);
             }
@@ -226,7 +242,8 @@ class RaporController extends Controller
         };
 
         $groupedMapels['umum'] = $groupedMapels['umum']->sortBy($getPriority)->values();
-        $groupedMapels['kejuruan'] = $groupedMapels['kejuruan']->sortBy('nama_mapel')->values();
+        $groupedMapels['c2'] = $groupedMapels['c2']->sortBy('nama_mapel')->values();
+        $groupedMapels['c3'] = $groupedMapels['c3']->sortBy('nama_mapel')->values();
         $groupedMapels['mulok'] = $groupedMapels['mulok']->sortBy('nama_mapel')->values();
 
         $selectedTahunAjaran = $request->query('tahun_ajaran', $school->tahun_ajaran ?? '2025/2026');
