@@ -626,112 +626,60 @@
                     <div class="box-section-content" style="min-height: 45px;">
                     </div>
                 </div>
-            </div>
 
-            <!-- Running Footer Halaman 2 -->
-            <div class="page-footer">
-                <div>{{ $footerLeft }}</div>
-                <div>Halaman : 2</div>
-            </div>
-        </div>
-
-        <!-- =================================================================== -->
-        <!-- HALAMAN 3 : LEMBAR PENGESAHAN (ORANG TUA, WALI KELAS, KEPALA SEKOLAH)-->
-        <!-- =================================================================== -->
-        <div class="page">
-            <div>
-                <!-- Header Siswa (Berulang di setiap halaman) -->
-                <div class="student-header">
-                    <table>
-                        <tr>
-                            <td style="width: 14%;">Nama Murid</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
-                            <td style="width: 16%;">Kelas</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
-                        </tr>
-                        <tr>
-                            <td>NIS/NISN</td>
-                            <td>:</td>
-                            <td>{{ $nisStr }} / {{ $nisnStr }}</td>
-                            <td>Fase</td>
-                            <td>:</td>
-                            <td>{{ $kelas->fase ?? 'E' }}</td>
-                        </tr>
-                        <tr>
-                            <td>Sekolah</td>
-                            <td>:</td>
-                            <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
-                            <td>Semester</td>
-                            <td>:</td>
-                            <td>{{ $semStr }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat</td>
-                            <td>:</td>
-                            <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
-                            <td>Tahun Ajaran</td>
-                            <td>:</td>
-                            <td>{{ $tahunAjaranStr }}</td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div class="header-line"></div>
-
-                <div style="height: 30px;"></div>
-
-                <!-- Tanda Tangan Orang Tua & Wali Kelas -->
-                <div style="display: flex; justify-content: space-between; margin-bottom: 40px; padding: 0 20px;">
-                    <!-- Orang Tua Murid -->
-                    <div class="signature-block" style="text-align: start;">
-                        <div style="height: 18px;"></div>
-                        <div>Orang Tua Murid</div>
-                        <div style="height: 70px;"></div>
-                        <div>....................................</div>
-                    </div>
-
-                    <!-- Wali Kelas -->
-                    <div class="signature-block">
-                        <div>{{ $titimangsaTempat }}, {{ $titimangsaTanggal }}</div>
-                        <div>Wali Kelas</div>
-                        
-                        <div class="signature-img-container">
-                            @if($walasSig)
-                                <img src="{{ asset($walasSig) }}" alt="TTD Walas" class="sig-img sig-digital">
-                            @endif
+                <!-- Lembar Pengesahan (Tanda Tangan Orang Tua, Wali Kelas, Kepala Sekolah) -->
+                <!-- Tetap di halaman yang sama jika muat; otomatis pindah bersama ke halaman baru jika ruang tidak cukup -->
+                <div style="page-break-inside: avoid; break-inside: avoid; margin-top: 20px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 24px; padding: 0 20px;">
+                        <!-- Orang Tua Murid -->
+                        <div class="signature-block" style="text-align: start;">
+                            <div style="height: 18px;"></div>
+                            <div>Orang Tua Murid</div>
+                            <div style="height: 70px;"></div>
+                            <div>....................................</div>
                         </div>
 
-                        <div style="font-weight: bold; text-decoration: underline;">{{ $walasName }}</div>
-                        <div>NIP. {{ $walasNip }}</div>
-                    </div>
-                </div>
+                        <!-- Wali Kelas -->
+                        <div class="signature-block">
+                            <div>{{ $titimangsaTempat }}, {{ $titimangsaTanggal }}</div>
+                            <div>Wali Kelas</div>
+                            
+                            <div class="signature-img-container">
+                                @if($walasSig)
+                                    <img src="{{ asset($walasSig) }}" alt="TTD Walas" class="sig-img sig-digital">
+                                @endif
+                            </div>
 
-                <!-- Tanda Tangan Kepala Sekolah (Dengan Stempel Tumpang Tindih) -->
-                <div style="display: flex; justify-content: center; margin-top: 20px;">
-                    <div class="signature-block" style="width: 240px;">
-                        <div style="font-size: 10pt;">Kepala Sekolah</div>
-                        
-                        <div class="signature-img-container">
-                            @if($schoolStamp)
-                                <img src="{{ asset($schoolStamp) }}" alt="Stempel Sekolah" class="stamp-img sig-digital">
-                            @endif
-                            @if($headmasterSig)
-                                <img src="{{ asset($headmasterSig) }}" alt="TTD Kepala Sekolah" class="sig-img sig-digital">
-                            @endif
+                            <div style="font-weight: bold; text-decoration: underline;">{{ $walasName }}</div>
+                            <div>NIP. {{ $walasNip }}</div>
                         </div>
+                    </div>
 
-                        <div style="font-weight: bold; text-decoration: underline;">{{ $headmasterName }}</div>
-                        <div>NIP. {{ $headmasterNip }}</div>
+                    <!-- Tanda Tangan Kepala Sekolah (Dengan Stempel Tumpang Tindih) -->
+                    <div style="display: flex; justify-content: center; margin-top: 10px;">
+                        <div class="signature-block" style="width: 240px;">
+                            <div style="font-size: 10pt;">Kepala Sekolah</div>
+                            
+                            <div class="signature-img-container">
+                                @if($schoolStamp)
+                                    <img src="{{ asset($schoolStamp) }}" alt="Stempel Sekolah" class="stamp-img sig-digital">
+                                @endif
+                                @if($headmasterSig)
+                                    <img src="{{ asset($headmasterSig) }}" alt="TTD Kepala Sekolah" class="sig-img sig-digital">
+                                @endif
+                            </div>
+
+                            <div style="font-weight: bold; text-decoration: underline;">{{ $headmasterName }}</div>
+                            <div>NIP. {{ $headmasterNip }}</div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Running Footer Halaman 3 -->
+            <!-- Running Footer -->
             <div class="page-footer">
                 <div>{{ $footerLeft }}</div>
-                <div>Halaman : 3</div>
+                <div>{{ $kelas->nama_kelas }}</div>
             </div>
         </div>
 
