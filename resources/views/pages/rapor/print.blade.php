@@ -56,6 +56,10 @@
             font-family: "Courier New", Courier, monospace;
         }
 
+        .page-footer-fixed {
+            display: none;
+        }
+
         /* Header Identitas Siswa */
         table.student-print-wrapper {
             width: 100%;
@@ -281,6 +285,7 @@
 
             .page {
                 display: block !important;
+                position: static !important;
                 width: 100%;
                 min-height: auto;
                 height: auto;
@@ -308,11 +313,17 @@
             }
 
             .page-footer-fixed {
-                position: fixed;
-                bottom: 0;
-                left: 0;
-                right: 0;
-                background: #fff;
+                display: flex !important;
+                position: fixed !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                margin-top: 0 !important;
+                background: #fff !important;
+            }
+
+            .page-footer-screen-only {
+                display: none !important;
             }
 
             table.table-rapor {
@@ -456,6 +467,10 @@
                             @if($siswas->count() === 1)
                                 <!-- Spacer agar konten tidak menabrak fixed footer saat cetak 1 siswa -->
                                 <div style="height: 28px;"></div>
+                                <div class="page-footer page-footer-screen-only">
+                                    <div>{{ $footerLeft }}</div>
+                                    <div>{{ $kelas->nama_kelas }}</div>
+                                </div>
                             @else
                                 <!-- Running Footer (Otomatis Berulang di Setiap Halaman Cetak) -->
                                 <div class="page-footer">
@@ -726,15 +741,20 @@
                     </tr>
                 </tbody>
             </table>
-            @if($siswas->count() === 1)
-                <div class="page-footer page-footer-fixed">
-                    <div>{{ $footerLeft }}</div>
-                    <div>{{ $kelas->nama_kelas }}</div>
-                </div>
-            @endif
         </div>
 
     @endforeach
+
+    @if($siswas->count() === 1 && ($firstSiswa = $siswas->first()))
+        @php
+            $firstNisn = $firstSiswa->nisn ?: '-';
+            $firstFooterLeft = "{$kelas->nama_kelas}  |  {$firstSiswa->nama}  |  {$firstNisn}";
+        @endphp
+        <div class="page-footer page-footer-fixed">
+            <div>{{ $firstFooterLeft }}</div>
+            <div>{{ $kelas->nama_kelas }}</div>
+        </div>
+    @endif
 
     <script>
         // Toggle Digital Signature Mode
