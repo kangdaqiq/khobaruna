@@ -351,6 +351,18 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: inline-flex; align-items: center; gap: 4px; background: #334155; padding: 3px 6px; border-radius: 8px; font-size: 11px;">
+                <span style="color: #cbd5e1; margin-right: 4px;">Footer:</span>
+                <button type="button" onclick="nudgeLastPageFooters(-20)" class="secondary-btn" style="padding: 4px 8px; font-size: 11px;" title="Naikkan posisi footer halaman terakhir (-20px)">
+                    <i class="fa-solid fa-arrow-up"></i>
+                </button>
+                <button type="button" onclick="nudgeLastPageFooters(20)" class="secondary-btn" style="padding: 4px 8px; font-size: 11px;" title="Turunkan posisi footer halaman terakhir (+20px)">
+                    <i class="fa-solid fa-arrow-down"></i>
+                </button>
+                <button type="button" onclick="resetAndAdjustFooters()" class="secondary-btn" style="padding: 4px 10px; font-size: 11px;" title="Reset & Hitung Ulang Posisi Footer">
+                    <i class="fa-solid fa-rotate-right"></i> Reset Footer
+                </button>
+            </div>
             <button type="button" onclick="toggleSignatureMode()" id="toggleSigBtn" class="secondary-btn" title="Beralih antara TTD Digital dan Blank/Manual Pen">
                 <i class="fa-solid fa-signature"></i>
                 <span id="sigBtnText">Mode: TTD Digital Aktif</span>
@@ -738,6 +750,8 @@
             }
         }
 
+        let footerOffsetPx = 0;
+
         // Dorong footer ke paling bawah lembar terakhir (simulasi page-break per blok & baris tabel)
         function adjustLastPageFooters() {
             const probe = document.createElement('div');
@@ -814,9 +828,22 @@
                 });
 
                 if (currentY > 10 && currentY < tbodyPagePx - 10) {
-                    spacer.style.height = Math.max(0, tbodyPagePx - currentY - 8) + 'px';
+                    const targetH = Math.max(0, tbodyPagePx - currentY - 8 + footerOffsetPx);
+                    spacer.style.height = targetH + 'px';
+                } else if (footerOffsetPx > 0) {
+                    spacer.style.height = footerOffsetPx + 'px';
                 }
             });
+        }
+
+        function nudgeLastPageFooters(delta) {
+            footerOffsetPx += delta;
+            adjustLastPageFooters();
+        }
+
+        function resetAndAdjustFooters() {
+            footerOffsetPx = 0;
+            adjustLastPageFooters();
         }
 
         window.addEventListener('load', adjustLastPageFooters);
