@@ -25,7 +25,7 @@
             color: #000;
             background-color: #f1f5f9;
             margin: 0;
-            padding: 0;
+            padding: 60px 0 0 0;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
@@ -100,7 +100,7 @@
         table.table-rapor th,
         table.table-rapor td {
             border: 1px solid #000;
-            padding: 5.5px 7px;
+            padding: 4.5px 6px;
             vertical-align: middle;
         }
 
@@ -268,13 +268,25 @@
 
             .page {
                 width: 100%;
-                min-height: auto;
-                height: 100vh;
+                min-height: 268mm;
+                height: auto;
                 margin: 0;
                 padding: 0;
                 box-shadow: none;
                 page-break-after: always;
                 break-after: page;
+            }
+
+            .page:last-of-type {
+                page-break-after: auto;
+                break-after: auto;
+            }
+
+            table.table-rapor tr,
+            .box-section,
+            .signature-block {
+                page-break-inside: avoid;
+                break-inside: avoid;
             }
 
             table.table-rapor {
@@ -305,7 +317,7 @@
         }
     </style>
 </head>
-<body style="padding-top: 60px;">
+<body>
 
     <!-- Floating Action Bar (Hanya tampil di browser, otomatis hilang saat cetak/PDF) -->
     <div class="print-toolbar no-print">
