@@ -56,10 +56,6 @@
             font-family: "Courier New", Courier, monospace;
         }
 
-        .page-footer-fixed {
-            display: none;
-        }
-
         /* Header Identitas Siswa */
         table.student-print-wrapper {
             width: 100%;
@@ -312,20 +308,6 @@
                 break-inside: avoid;
             }
 
-            .page-footer-fixed {
-                display: flex !important;
-                position: fixed !important;
-                bottom: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                margin-top: 0 !important;
-                background: #fff !important;
-            }
-
-            .page-footer-screen-only {
-                display: none !important;
-            }
-
             table.table-rapor {
                 border: 1.5px solid #000 !important;
             }
@@ -464,20 +446,11 @@
                 <tfoot>
                     <tr>
                         <td style="padding: 8px 0 0 0;">
-                            @if($siswas->count() === 1)
-                                <!-- Spacer agar konten tidak menabrak fixed footer saat cetak 1 siswa -->
-                                <div style="height: 28px;"></div>
-                                <div class="page-footer page-footer-screen-only">
-                                    <div>{{ $footerLeft }}</div>
-                                    <div>{{ $kelas->nama_kelas }}</div>
-                                </div>
-                            @else
-                                <!-- Running Footer (Otomatis Berulang di Setiap Halaman Cetak) -->
-                                <div class="page-footer">
-                                    <div>{{ $footerLeft }}</div>
-                                    <div>{{ $kelas->nama_kelas }}</div>
-                                </div>
-                            @endif
+                            <!-- Running Footer (Otomatis Berulang di Setiap Halaman Cetak) -->
+                            <div class="page-footer">
+                                <div>{{ $footerLeft }}</div>
+                                <div>{{ $kelas->nama_kelas }}</div>
+                            </div>
                         </td>
                     </tr>
                 </tfoot>
@@ -737,6 +710,7 @@
                         </div>
                     </div>
                 </div>
+                <div class="last-page-spacer" style="height: 0;"></div>
                         </td>
                     </tr>
                 </tbody>
@@ -744,17 +718,6 @@
         </div>
 
     @endforeach
-
-    @if($siswas->count() === 1 && ($firstSiswa = $siswas->first()))
-        @php
-            $firstNisn = $firstSiswa->nisn ?: '-';
-            $firstFooterLeft = "{$kelas->nama_kelas}  |  {$firstSiswa->nama}  |  {$firstNisn}";
-        @endphp
-        <div class="page-footer page-footer-fixed">
-            <div>{{ $firstFooterLeft }}</div>
-            <div>{{ $kelas->nama_kelas }}</div>
-        </div>
-    @endif
 
     <script>
         // Toggle Digital Signature Mode
@@ -770,6 +733,40 @@
                 btnText.textContent = isDigital ? 'Mode: TTD Digital Aktif' : 'Mode: Manual / Blank';
             }
         }
+
+        // Dorong footer ke paling bawah lembar terakhir saat mode cetak
+        function adjustLastPageFooters() {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:absolute;visibility:hidden;height:100mm;width:1px;';
+            document.body.appendChild(probe);
+            const pxPerMm = probe.getBoundingClientRect().height / 100;
+            document.body.removeChild(probe);
+
+            if (!pxPerMm) return;
+            // Tinggi area cetak A4: 297mm - margin atas 12mm - margin bawah 15mm = 270mm (beri buffer 6mm)
+            const pageHeightPx = 264 * pxPerMm;
+
+            document.querySelectorAll('.student-print-wrapper').forEach(wrapper => {
+                const spacer = wrapper.querySelector('.last-page-spacer');
+                if (!spacer) return;
+                spacer.style.height = '0px';
+
+                const totalHeight = wrapper.getBoundingClientRect().height;
+                const remainder = totalHeight % pageHeightPx;
+                if (remainder > 10 && remainder < pageHeightPx - 10) {
+                    spacer.style.height = Math.max(0, pageHeightPx - remainder - 4) + 'px';
+                }
+            });
+        }
+
+        function resetLastPageFooters() {
+            document.querySelectorAll('.last-page-spacer').forEach(spacer => {
+                spacer.style.height = '0px';
+            });
+        }
+
+        window.addEventListener('beforeprint', adjustLastPageFooters);
+        window.addEventListener('afterprint', resetLastPageFooters);
     </script>
 </body>
 </html>
