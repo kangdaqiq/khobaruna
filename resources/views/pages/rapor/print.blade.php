@@ -734,7 +734,7 @@
             }
         }
 
-        // Dorong footer ke paling bawah lembar terakhir saat mode cetak
+        // Dorong footer ke paling bawah lembar terakhir (simulasi page-break per blok & baris tabel)
         function adjustLastPageFooters() {
             const probe = document.createElement('div');
             probe.style.cssText = 'position:absolute;visibility:hidden;height:100mm;width:1px;';
@@ -743,30 +743,80 @@
             document.body.removeChild(probe);
 
             if (!pxPerMm) return;
-            // Tinggi area cetak A4: 297mm - margin atas 12mm - margin bawah 15mm = 270mm (beri buffer 6mm)
-            const pageHeightPx = 264 * pxPerMm;
+            // Tinggi area cetak A4: 297mm - margin atas 12mm - margin bawah 15mm = 270mm (buffer 6mm)
+            const printablePagePx = 264 * pxPerMm;
 
             document.querySelectorAll('.student-print-wrapper').forEach(wrapper => {
                 const spacer = wrapper.querySelector('.last-page-spacer');
-                if (!spacer) return;
+                const thead = wrapper.querySelector('thead');
+                const tfoot = wrapper.querySelector('tfoot');
+                const contentCell = wrapper.querySelector('tbody > tr > td');
+                if (!spacer || !contentCell) return;
+
                 spacer.style.height = '0px';
 
-                const totalHeight = wrapper.getBoundingClientRect().height;
-                const remainder = totalHeight % pageHeightPx;
-                if (remainder > 10 && remainder < pageHeightPx - 10) {
-                    spacer.style.height = Math.max(0, pageHeightPx - remainder - 4) + 'px';
+                const theadPx = thead ? thead.getBoundingClientRect().height : 0;
+                const tfootPx = tfoot ? tfoot.getBoundingClientRect().height : 0;
+                const tbodyPagePx = printablePagePx - theadPx - tfootPx;
+                if (tbodyPagePx <= 100) return;
+
+                let currentY = 0;
+
+                const advancePageIfNeeded = (blockH) => {
+                    if (currentY > 0 && currentY + blockH > tbodyPagePx) {
+                        currentY = 0;
+                        return true;
+                    }
+                    return false;
+                };
+
+                Array.from(contentCell.children).forEach(child => {
+                    if (child.classList.contains('last-page-spacer')) return;
+
+                    if (child.tagName === 'TABLE' && child.classList.contains('table-rapor')) {
+                        const rThead = child.querySelector('thead');
+                        const rTheadH = rThead ? rThead.getBoundingClientRect().height : 0;
+                        const rows = child.querySelectorAll('tbody > tr');
+
+                        if (advancePageIfNeeded(rTheadH + 24)) {
+                            currentY = 0;
+                        }
+                        currentY += rTheadH;
+
+                        rows.forEach(tr => {
+                            const trH = tr.getBoundingClientRect().height;
+                            if (advancePageIfNeeded(trH)) {
+                                currentY += rTheadH;
+                            }
+                            currentY += trH;
+                            while (currentY > tbodyPagePx) {
+                                currentY = (currentY - tbodyPagePx) + rTheadH;
+                            }
+                        });
+
+                        currentY += 12; // margin-bottom table-rapor
+                    } else {
+                        const style = window.getComputedStyle(child);
+                        const mt = parseFloat(style.marginTop) || 0;
+                        const mb = parseFloat(style.marginBottom) || 0;
+                        const blockH = child.getBoundingClientRect().height + mt + mb;
+
+                        advancePageIfNeeded(blockH);
+                        currentY += blockH;
+                        while (currentY > tbodyPagePx) {
+                            currentY -= tbodyPagePx;
+                        }
+                    }
+                });
+
+                if (currentY > 10 && currentY < tbodyPagePx - 10) {
+                    spacer.style.height = Math.max(0, tbodyPagePx - currentY - 8) + 'px';
                 }
             });
         }
 
-        function resetLastPageFooters() {
-            document.querySelectorAll('.last-page-spacer').forEach(spacer => {
-                spacer.style.height = '0px';
-            });
-        }
-
+        window.addEventListener('load', adjustLastPageFooters);
         window.addEventListener('beforeprint', adjustLastPageFooters);
-        window.addEventListener('afterprint', resetLastPageFooters);
     </script>
 </body>
 </html>
