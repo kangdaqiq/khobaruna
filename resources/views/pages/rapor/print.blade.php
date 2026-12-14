@@ -307,6 +307,14 @@
                 break-inside: avoid;
             }
 
+            .page-footer-fixed {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background: #fff;
+            }
+
             table.table-rapor {
                 border: 1.5px solid #000 !important;
             }
@@ -389,7 +397,7 @@
             $sAbsensi = $absensis->get($s->id);
             $nisStr = $s->nis ?: '-';
             $nisnStr = $s->nisn ?: '-';
-            $footerLeft = "{$kelas->nama_kelas}  |  {$s->nama}  |  {$nisStr}";
+            $footerLeft = "{$kelas->nama_kelas}  |  {$s->nama}  |  {$nisnStr}";
         @endphp
 
         <!-- ========================================== -->
@@ -445,11 +453,16 @@
                 <tfoot>
                     <tr>
                         <td style="padding: 8px 0 0 0;">
-                            <!-- Running Footer (Otomatis Berulang di Setiap Halaman Cetak) -->
-                            <div class="page-footer">
-                                <div>{{ $footerLeft }}</div>
-                                <div>{{ $kelas->nama_kelas }}</div>
-                            </div>
+                            @if($siswas->count() === 1)
+                                <!-- Spacer agar konten tidak menabrak fixed footer saat cetak 1 siswa -->
+                                <div style="height: 28px;"></div>
+                            @else
+                                <!-- Running Footer (Otomatis Berulang di Setiap Halaman Cetak) -->
+                                <div class="page-footer">
+                                    <div>{{ $footerLeft }}</div>
+                                    <div>{{ $kelas->nama_kelas }}</div>
+                                </div>
+                            @endif
                         </td>
                     </tr>
                 </tfoot>
@@ -713,6 +726,12 @@
                     </tr>
                 </tbody>
             </table>
+            @if($siswas->count() === 1)
+                <div class="page-footer page-footer-fixed">
+                    <div>{{ $footerLeft }}</div>
+                    <div>{{ $kelas->nama_kelas }}</div>
+                </div>
+            @endif
         </div>
 
     @endforeach
