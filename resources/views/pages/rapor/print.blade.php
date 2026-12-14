@@ -268,13 +268,17 @@
 
             .page {
                 width: 100%;
-                min-height: 268mm;
+                min-height: auto;
                 height: auto;
                 margin: 0;
                 padding: 0;
                 box-shadow: none;
                 page-break-after: always;
                 break-after: page;
+            }
+
+            table.table-rapor thead {
+                display: table-header-group;
             }
 
             .page:last-of-type {
@@ -458,73 +462,7 @@
                                 </td>
                             </tr>
                         @endforelse
-                    </tbody>
-                </table>
-            </div>
 
-            <!-- Running Footer Halaman 1 -->
-            <div class="page-footer">
-                <div>{{ $footerLeft }}</div>
-                <div>Halaman : 1</div>
-            </div>
-        </div>
-
-        <!-- =================================================================== -->
-        <!-- HALAMAN 2 : MAPEL KEJURUAN, KOKURIKULER, EKSKUL, ABSENSI & CATATAN  -->
-        <!-- =================================================================== -->
-        <div class="page">
-            <div>
-                <!-- Header Siswa (Berulang di setiap halaman) -->
-                <div class="student-header">
-                    <table>
-                        <tr>
-                            <td style="width: 14%;">Nama Murid</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
-                            <td style="width: 16%;">Kelas</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
-                        </tr>
-                        <tr>
-                            <td>NIS/NISN</td>
-                            <td>:</td>
-                            <td>{{ $nisStr }} / {{ $nisnStr }}</td>
-                            <td>Fase</td>
-                            <td>:</td>
-                            <td>{{ $kelas->fase ?? 'E' }}</td>
-                        </tr>
-                        <tr>
-                            <td>Sekolah</td>
-                            <td>:</td>
-                            <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
-                            <td>Semester</td>
-                            <td>:</td>
-                            <td>{{ $semStr }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat</td>
-                            <td>:</td>
-                            <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
-                            <td>Tahun Ajaran</td>
-                            <td>:</td>
-                            <td>{{ $tahunAjaranStr }}</td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div class="header-line"></div>
-
-                <!-- Lanjutan Tabel Nilai (Kejuruan & Muatan Lokal) -->
-                <table class="table-rapor">
-                    <thead>
-                        <tr>
-                            <th style="width: 5%;">No</th>
-                            <th style="width: 28%;">Mata Pelajaran</th>
-                            <th style="width: 12%;">Nilai Akhir</th>
-                            <th style="width: 55%;">Capaian Kompetensi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
                         @if($groupedMapels['c1']->isNotEmpty())
                             <tr>
                                 <td colspan="4" class="bg-group">C1. Dasar Bidang Keahlian</td>
