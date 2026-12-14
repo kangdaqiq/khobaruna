@@ -14,6 +14,58 @@
             margin: 12mm 15mm 15mm 15mm;
         }
 
+        @if($siswas->count() > 1)
+            @foreach($siswas as $siswaIdx => $st)
+                @php
+                    $stNisn = $st->nisn ?: '-';
+                    $stFooter = str_replace(['\\', '"', "\n", "\r"], ['\\\\', '\\"', ' ', ' '], "{$kelas->nama_kelas}  |  {$st->nama}  |  {$stNisn}");
+                    $stRight = str_replace(['\\', '"', "\n", "\r"], ['\\\\', '\\"', ' ', ' '], $kelas->nama_kelas);
+                @endphp
+                @page student_{{ $siswaIdx }} {
+                    size: A4 portrait;
+                    margin: 12mm 15mm 18mm 15mm;
+                    @bottom-left {
+                        content: "{{ $stFooter }}";
+                        font-family: "Courier New", Courier, monospace;
+                        font-size: 9pt;
+                        font-style: italic;
+                        line-height: 1.35;
+                        color: #000;
+                        border-top: 0.5pt solid #000;
+                        padding-top: 4pt;
+                        vertical-align: top;
+                        text-align: left;
+                        white-space: nowrap;
+                    }
+                    @bottom-center {
+                        content: "\00a0";
+                        font-family: "Courier New", Courier, monospace;
+                        font-size: 9pt;
+                        line-height: 1.35;
+                        border-top: 0.5pt solid #000;
+                        padding-top: 4pt;
+                        vertical-align: top;
+                    }
+                    @bottom-right {
+                        content: "{{ $stRight }}";
+                        font-family: "Courier New", Courier, monospace;
+                        font-size: 9pt;
+                        font-style: italic;
+                        line-height: 1.35;
+                        color: #000;
+                        border-top: 0.5pt solid #000;
+                        padding-top: 4pt;
+                        vertical-align: top;
+                        text-align: right;
+                        white-space: nowrap;
+                    }
+                }
+                .page-student-{{ $siswaIdx }} {
+                    page: student_{{ $siswaIdx }};
+                }
+            @endforeach
+        @endif
+
         *, *::before, *::after {
             box-sizing: border-box;
         }
@@ -54,6 +106,10 @@
             font-size: 9pt;
             font-style: italic;
             font-family: "Courier New", Courier, monospace;
+        }
+
+        .page-footer-fixed {
+            display: none;
         }
 
         /* Header Identitas Siswa */
@@ -333,6 +389,26 @@
             .no-print {
                 display: none !important;
             }
+
+            @if($siswas->count() === 1)
+                .page-footer-fixed {
+                    display: flex !important;
+                    position: fixed !important;
+                    bottom: 0 !important;
+                    left: 0 !important;
+                    right: 0 !important;
+                    margin-top: 0 !important;
+                    background: #fff !important;
+                }
+
+                .page-footer-screen-only {
+                    display: none !important;
+                }
+            @else
+                table.student-print-wrapper > tfoot {
+                    display: none !important;
+                }
+            @endif
         }
     </style>
 </head>
@@ -351,18 +427,6 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="display: inline-flex; align-items: center; gap: 4px; background: #334155; padding: 3px 6px; border-radius: 8px; font-size: 11px;">
-                <span style="color: #cbd5e1; margin-right: 4px;">Footer:</span>
-                <button type="button" onclick="nudgeLastPageFooters(-20)" class="secondary-btn" style="padding: 4px 8px; font-size: 11px;" title="Naikkan posisi footer halaman terakhir (-20px)">
-                    <i class="fa-solid fa-arrow-up"></i>
-                </button>
-                <button type="button" onclick="nudgeLastPageFooters(20)" class="secondary-btn" style="padding: 4px 8px; font-size: 11px;" title="Turunkan posisi footer halaman terakhir (+20px)">
-                    <i class="fa-solid fa-arrow-down"></i>
-                </button>
-                <button type="button" onclick="resetAndAdjustFooters()" class="secondary-btn" style="padding: 4px 10px; font-size: 11px;" title="Reset & Hitung Ulang Posisi Footer">
-                    <i class="fa-solid fa-rotate-right"></i> Reset Footer
-                </button>
-            </div>
             <button type="button" onclick="toggleSignatureMode()" id="toggleSigBtn" class="secondary-btn" title="Beralih antara TTD Digital dan Blank/Manual Pen">
                 <i class="fa-solid fa-signature"></i>
                 <span id="sigBtnText">Mode: TTD Digital Aktif</span>
@@ -408,7 +472,7 @@
         <!-- ========================================== -->
         <!-- HALAMAN RAPOR SISWA (HEADER & FOOTER BERULANG TIAP HALAMAN) -->
         <!-- ========================================== -->
-        <div class="page">
+        <div class="page {{ $siswas->count() > 1 ? 'page-student-' . $siswaIndex : '' }}">
             <table class="student-print-wrapper">
                 <thead>
                     <tr>
@@ -458,11 +522,20 @@
                 <tfoot>
                     <tr>
                         <td style="padding: 8px 0 0 0;">
-                            <!-- Running Footer (Otomatis Berulang di Setiap Halaman Cetak) -->
-                            <div class="page-footer">
-                                <div>{{ $footerLeft }}</div>
-                                <div>{{ $kelas->nama_kelas }}</div>
-                            </div>
+                            @if($siswas->count() === 1)
+                                <!-- Spacer agar konten tidak menabrak fixed footer saat cetak 1 siswa -->
+                                <div style="height: 28px;"></div>
+                                <div class="page-footer page-footer-screen-only">
+                                    <div>{{ $footerLeft }}</div>
+                                    <div>{{ $kelas->nama_kelas }}</div>
+                                </div>
+                            @else
+                                <!-- Running Footer (Hanya untuk tampilan layar; mode cetak pakai @page margin box) -->
+                                <div class="page-footer">
+                                    <div>{{ $footerLeft }}</div>
+                                    <div>{{ $kelas->nama_kelas }}</div>
+                                </div>
+                            @endif
                         </td>
                     </tr>
                 </tfoot>
@@ -724,16 +797,22 @@
                 </div>
                         </td>
                     </tr>
-                    <tr>
-                        <td style="padding: 0; border: none;">
-                            <div class="last-page-spacer" style="height: 0; font-size: 1px; line-height: 1px;">&nbsp;</div>
-                        </td>
-                    </tr>
                 </tbody>
             </table>
         </div>
 
     @endforeach
+
+    @if($siswas->count() === 1 && ($firstSiswa = $siswas->first()))
+        @php
+            $firstNisn = $firstSiswa->nisn ?: '-';
+            $firstFooterLeft = "{$kelas->nama_kelas}  |  {$firstSiswa->nama}  |  {$firstNisn}";
+        @endphp
+        <div class="page-footer page-footer-fixed">
+            <div>{{ $firstFooterLeft }}</div>
+            <div>{{ $kelas->nama_kelas }}</div>
+        </div>
+    @endif
 
     <script>
         // Toggle Digital Signature Mode
@@ -749,105 +828,6 @@
                 btnText.textContent = isDigital ? 'Mode: TTD Digital Aktif' : 'Mode: Manual / Blank';
             }
         }
-
-        let footerOffsetPx = 0;
-
-        // Dorong footer ke paling bawah lembar terakhir (simulasi page-break per blok & baris tabel)
-        function adjustLastPageFooters() {
-            const probe = document.createElement('div');
-            probe.style.cssText = 'position:absolute;visibility:hidden;height:100mm;width:1px;';
-            document.body.appendChild(probe);
-            const pxPerMm = probe.getBoundingClientRect().height / 100;
-            document.body.removeChild(probe);
-
-            if (!pxPerMm) return;
-            // Tinggi area cetak A4: 297mm - margin atas 12mm - margin bawah 15mm = 270mm (buffer 20mm agar selalu sinkron dengan page break browser)
-            const printablePagePx = 250 * pxPerMm;
-
-            document.querySelectorAll('.student-print-wrapper').forEach(wrapper => {
-                const spacer = wrapper.querySelector('.last-page-spacer');
-                const thead = wrapper.querySelector('thead');
-                const tfoot = wrapper.querySelector('tfoot');
-                const contentCell = wrapper.querySelector('tbody > tr > td');
-                if (!spacer || !contentCell) return;
-
-                spacer.style.height = '0px';
-
-                const theadPx = thead ? thead.getBoundingClientRect().height : 0;
-                const tfootPx = tfoot ? tfoot.getBoundingClientRect().height : 0;
-                const tbodyPagePx = printablePagePx - theadPx - tfootPx;
-                if (tbodyPagePx <= 100) return;
-
-                let currentY = 0;
-
-                const advancePageIfNeeded = (blockH) => {
-                    if (currentY > 0 && currentY + blockH > tbodyPagePx) {
-                        currentY = 0;
-                        return true;
-                    }
-                    return false;
-                };
-
-                Array.from(contentCell.children).forEach(child => {
-                    if (child.classList.contains('last-page-spacer')) return;
-
-                    if (child.tagName === 'TABLE' && child.classList.contains('table-rapor')) {
-                        const rThead = child.querySelector('thead');
-                        const rTheadH = rThead ? rThead.getBoundingClientRect().height : 0;
-                        const rows = child.querySelectorAll('tbody > tr');
-
-                        if (advancePageIfNeeded(rTheadH + 24)) {
-                            currentY = 0;
-                        }
-                        currentY += rTheadH;
-
-                        rows.forEach(tr => {
-                            const trH = tr.getBoundingClientRect().height;
-                            if (advancePageIfNeeded(trH)) {
-                                currentY += rTheadH;
-                            }
-                            currentY += trH;
-                            while (currentY > tbodyPagePx) {
-                                currentY = (currentY - tbodyPagePx) + rTheadH;
-                            }
-                        });
-
-                        currentY += 12; // margin-bottom table-rapor
-                    } else {
-                        const style = window.getComputedStyle(child);
-                        const mt = parseFloat(style.marginTop) || 0;
-                        const mb = parseFloat(style.marginBottom) || 0;
-                        const blockH = child.getBoundingClientRect().height + mt + mb;
-
-                        advancePageIfNeeded(blockH);
-                        currentY += blockH;
-                        while (currentY > tbodyPagePx) {
-                            currentY -= tbodyPagePx;
-                        }
-                    }
-                });
-
-                if (currentY > 10 && currentY < tbodyPagePx - 28) {
-                    const targetH = Math.max(0, tbodyPagePx - currentY - 28 + footerOffsetPx);
-                    spacer.style.height = targetH + 'px';
-                } else if (footerOffsetPx > 0) {
-                    spacer.style.height = footerOffsetPx + 'px';
-                }
-            });
-        }
-
-        function nudgeLastPageFooters(delta) {
-            footerOffsetPx += delta;
-            adjustLastPageFooters();
-        }
-
-        function resetAndAdjustFooters() {
-            footerOffsetPx = 0;
-            adjustLastPageFooters();
-        }
-
-        window.addEventListener('load', adjustLastPageFooters);
-        window.addEventListener('beforeprint', adjustLastPageFooters);
     </script>
 </body>
 </html>
