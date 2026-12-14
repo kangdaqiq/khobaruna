@@ -513,6 +513,26 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @if($groupedMapels['c1']->isNotEmpty())
+                            <tr>
+                                <td colspan="4" class="bg-group">C1. Dasar Bidang Keahlian</td>
+                            </tr>
+                            @php $noC1 = 1; @endphp
+                            @foreach($groupedMapels['c1'] as $m)
+                                @php
+                                    $nilai = $sPenilaians->get($m->id);
+                                    $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
+                                    $capaian = $nilai ? $nilai->capaian_kompetensi : null;
+                                @endphp
+                                <tr>
+                                    <td class="text-center">{{ $noC1++ }}</td>
+                                    <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
+                                    <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
+                                    <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                </tr>
+                            @endforeach
+                        @endif
+
                         @if($groupedMapels['c2']->isNotEmpty())
                             <tr>
                                 <td colspan="4" class="bg-group">C2. Dasar Program Keahlian</td>

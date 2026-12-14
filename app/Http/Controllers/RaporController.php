@@ -164,10 +164,11 @@ class RaporController extends Controller
             }
         }
 
-        // Kelompokkan mapel sesuai kolom `kelompok` di master Mapel (Umum, C2, C3, Muatan Lokal),
+        // Kelompokkan mapel sesuai kolom `kelompok` di master Mapel (Umum, C1, C2, C3, Muatan Lokal),
         // dengan fallback kata kunci nama_mapel jika kelompok masih 'Kejuruan' umum atau kosong.
         $groupedMapels = [
             'umum' => collect(),
+            'c1' => collect(),
             'c2' => collect(),
             'c3' => collect(),
             'mulok' => collect(),
@@ -179,6 +180,8 @@ class RaporController extends Controller
 
             if (in_array($kelompok, ['muatan lokal', 'mulok'])) {
                 $groupedMapels['mulok']->push($m);
+            } elseif ($kelompok === 'c1') {
+                $groupedMapels['c1']->push($m);
             } elseif ($kelompok === 'c2') {
                 $groupedMapels['c2']->push($m);
             } elseif ($kelompok === 'c3') {
@@ -242,6 +245,7 @@ class RaporController extends Controller
         };
 
         $groupedMapels['umum'] = $groupedMapels['umum']->sortBy($getPriority)->values();
+        $groupedMapels['c1'] = $groupedMapels['c1']->sortBy('nama_mapel')->values();
         $groupedMapels['c2'] = $groupedMapels['c2']->sortBy('nama_mapel')->values();
         $groupedMapels['c3'] = $groupedMapels['c3']->sortBy('nama_mapel')->values();
         $groupedMapels['mulok'] = $groupedMapels['mulok']->sortBy('nama_mapel')->values();
