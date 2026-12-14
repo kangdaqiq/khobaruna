@@ -639,23 +639,6 @@
                     <div class="box-section-content" style="min-height: 45px;">
                     </div>
                 </div>
-
-                <!-- Tanda Tangan Wali Kelas di Bagian Kanan Bawah Hal 2 -->
-                <div style="display: flex; justify-content: flex-end; margin-top: 15px;">
-                    <div class="signature-block">
-                        <div>{{ $titimangsaTempat }}, {{ $titimangsaTanggal }}</div>
-                        <div>Wali Kelas,</div>
-                        
-                        <div class="signature-img-container">
-                            @if($walasSig)
-                                <img src="{{ asset($walasSig) }}" alt="TTD Walas" class="sig-img sig-digital">
-                            @endif
-                        </div>
-
-                        <div style="font-weight: bold; text-decoration: underline;">{{ $walasName }}</div>
-                        <div>NIP. {{ $walasNip }}</div>
-                    </div>
-                </div>
             </div>
 
             <!-- Running Footer Halaman 2 -->
