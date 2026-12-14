@@ -57,6 +57,19 @@
         }
 
         /* Header Identitas Siswa */
+        table.student-print-wrapper {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.student-print-wrapper > thead {
+            display: table-header-group;
+        }
+
+        table.student-print-wrapper > tfoot {
+            display: table-footer-group;
+        }
+
         .student-header {
             width: 100%;
             margin-bottom: 8px;
@@ -267,6 +280,7 @@
             }
 
             .page {
+                display: block !important;
                 width: 100%;
                 min-height: auto;
                 height: auto;
@@ -379,49 +393,70 @@
         @endphp
 
         <!-- ========================================== -->
-        <!-- HALAMAN 1 : NILAI MATA PELAJARAN UMUM      -->
+        <!-- HALAMAN RAPOR SISWA (HEADER & FOOTER BERULANG TIAP HALAMAN) -->
         <!-- ========================================== -->
         <div class="page">
-            <div>
-                <!-- Header Siswa -->
-                <div class="student-header">
-                    <table>
-                        <tr>
-                            <td style="width: 14%;">Nama Murid</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
-                            <td style="width: 16%;">Kelas</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
-                        </tr>
-                        <tr>
-                            <td>NIS/NISN</td>
-                            <td>:</td>
-                            <td>{{ $nisStr }} / {{ $nisnStr }}</td>
-                            <td>Fase</td>
-                            <td>:</td>
-                            <td>{{ $kelas->fase ?? 'E' }}</td>
-                        </tr>
-                        <tr>
-                            <td>Sekolah</td>
-                            <td>:</td>
-                            <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
-                            <td>Semester</td>
-                            <td>:</td>
-                            <td>{{ $semStr }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat</td>
-                            <td>:</td>
-                            <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
-                            <td>Tahun Ajaran</td>
-                            <td>:</td>
-                            <td>{{ $tahunAjaranStr }}</td>
-                        </tr>
-                    </table>
-                </div>
+            <table class="student-print-wrapper">
+                <thead>
+                    <tr>
+                        <td style="padding: 0 0 4px 0;">
+                            <!-- Header Siswa (Otomatis Berulang di Setiap Halaman Cetak) -->
+                            <div class="student-header">
+                                <table>
+                                    <tr>
+                                        <td style="width: 14%;">Nama Murid</td>
+                                        <td style="width: 2%;">:</td>
+                                        <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
+                                        <td style="width: 16%;">Kelas</td>
+                                        <td style="width: 2%;">:</td>
+                                        <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>NIS/NISN</td>
+                                        <td>:</td>
+                                        <td>{{ $nisStr }} / {{ $nisnStr }}</td>
+                                        <td>Fase</td>
+                                        <td>:</td>
+                                        <td>{{ $kelas->fase ?? 'E' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Sekolah</td>
+                                        <td>:</td>
+                                        <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
+                                        <td>Semester</td>
+                                        <td>:</td>
+                                        <td>{{ $semStr }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Alamat</td>
+                                        <td>:</td>
+                                        <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
+                                        <td>Tahun Ajaran</td>
+                                        <td>:</td>
+                                        <td>{{ $tahunAjaranStr }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="header-line"></div>
+                        </td>
+                    </tr>
+                </thead>
 
-                <div class="header-line"></div>
+                <tfoot>
+                    <tr>
+                        <td style="padding: 8px 0 0 0;">
+                            <!-- Running Footer (Otomatis Berulang di Setiap Halaman Cetak) -->
+                            <div class="page-footer">
+                                <div>{{ $footerLeft }}</div>
+                                <div>{{ $kelas->nama_kelas }}</div>
+                            </div>
+                        </td>
+                    </tr>
+                </tfoot>
+
+                <tbody>
+                    <tr>
+                        <td style="padding: 0;">
 
                 <!-- Judul Dokumen -->
                 <div class="rapor-title">LAPORAN HASIL BELAJAR</div>
@@ -674,13 +709,10 @@
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Running Footer -->
-            <div class="page-footer">
-                <div>{{ $footerLeft }}</div>
-                <div>{{ $kelas->nama_kelas }}</div>
-            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
     @endforeach
