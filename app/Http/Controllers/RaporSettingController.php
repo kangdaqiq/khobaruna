@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\School;
+use App\Services\SignatureImageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -45,7 +46,7 @@ class RaporSettingController extends Controller
     /**
      * Update Pengaturan Titimangsa, Kepala Sekolah, & TTD/Stempel Sekolah
      */
-    public function update(Request $request)
+    public function update(Request $request, SignatureImageService $signatureService)
     {
         $school = School::firstOrFail();
 
@@ -103,20 +104,22 @@ class RaporSettingController extends Controller
             $payload['logo_yayasan'] = '/storage/' . $path;
         }
 
-        // Upload TTD Kepala Sekolah
+        // Upload TTD Kepala Sekolah (Distandarkan ke 400x150 px PNG transparan)
         if ($request->hasFile('headmaster_signature')) {
-            $file = $request->file('headmaster_signature');
-            $fileName = 'ttd_kepsek_' . time() . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('signatures', $fileName, 'public');
-            $payload['headmaster_signature'] = '/storage/' . $path;
+            $payload['headmaster_signature'] = $signatureService->storeSignature(
+                $request->file('headmaster_signature'),
+                'signatures',
+                'ttd_kepsek_' . time()
+            );
         }
 
-        // Upload Stempel Sekolah
+        // Upload Stempel Sekolah (Distandarkan ke 240x240 px PNG transparan)
         if ($request->hasFile('school_stamp')) {
-            $file = $request->file('school_stamp');
-            $fileName = 'stempel_sekolah_' . time() . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('stamps', $fileName, 'public');
-            $payload['school_stamp'] = '/storage/' . $path;
+            $payload['school_stamp'] = $signatureService->storeStamp(
+                $request->file('school_stamp'),
+                'stamps',
+                'stempel_sekolah_' . time()
+            );
         }
 
         $school->update($payload);
@@ -127,7 +130,7 @@ class RaporSettingController extends Controller
     /**
      * Upload Tanda Tangan Wali Kelas
      */
-    public function uploadWalas(Request $request, $guruId)
+    public function uploadWalas(Request $request, $guruId, SignatureImageService $signatureService)
     {
         $guru = Guru::findOrFail($guruId);
 
@@ -135,15 +138,17 @@ class RaporSettingController extends Controller
             'signature' => 'required|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
 
-        $file = $request->file('signature');
-        $fileName = 'ttd_walas_' . $guru->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-        $path = $file->storeAs('signatures', $fileName, 'public');
+        $path = $signatureService->storeSignature(
+            $request->file('signature'),
+            'signatures',
+            'ttd_walas_' . $guru->id . '_' . time()
+        );
 
         $guru->update([
-            'signature' => '/storage/' . $path,
+            'signature' => $path,
         ]);
 
-        return back()->with('success', "Tanda tangan untuk Wali Kelas {$guru->nama} berhasil diunggah.");
+        return back()->with('success', "Tanda tangan untuk Wali Kelas {$guru->nama} berhasil diunggah dan distandarkan.");
     }
 
     /**

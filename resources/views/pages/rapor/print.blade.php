@@ -171,27 +171,31 @@
 
         .signature-img-container {
             position: relative;
-            height: 70px;
+            width: 190px;
+            height: 72px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 2px 0;
+            margin: 4px auto;
         }
 
         .signature-img-container img.sig-img {
-            max-height: 65px;
-            max-width: 170px;
-            object-contain: contain;
+            width: 170px;
+            height: 64px;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            object-position: center;
             position: relative;
             z-index: 2;
         }
 
         .signature-img-container img.stamp-img {
             position: absolute;
-            height: 75px;
-            width: 75px;
-            left: 10px;
-            top: -2px;
+            height: 72px;
+            width: 72px;
+            left: 8px;
+            top: 0;
             opacity: 0.85;
             object-fit: contain;
             z-index: 1;
@@ -736,15 +740,15 @@
 
                 <!-- Tanda Tangan Kepala Sekolah (Dengan Stempel Tumpang Tindih) -->
                 <div style="display: flex; justify-content: center; margin-top: 20px;">
-                    <div class="signature-block" style="width: 260px;">
+                    <div class="signature-block" style="width: 240px;">
                         <div style="font-size: 10pt;">Kepala Sekolah</div>
                         
-                        <div class="signature-img-container" style="height: 85px; margin: 4px auto; width: 220px;">
+                        <div class="signature-img-container">
                             @if($schoolStamp)
                                 <img src="{{ asset($schoolStamp) }}" alt="Stempel Sekolah" class="stamp-img sig-digital">
                             @endif
                             @if($headmasterSig)
-                                <img src="{{ asset($headmasterSig) }}" alt="TTD Kepala Sekolah" class="sig-img sig-digital" style="max-height: 80px;">
+                                <img src="{{ asset($headmasterSig) }}" alt="TTD Kepala Sekolah" class="sig-img sig-digital">
                             @endif
                         </div>
 

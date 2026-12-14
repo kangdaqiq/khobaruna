@@ -225,17 +225,21 @@
 
         .signature-img-container {
             position: relative;
-            height: 70px;
+            width: 190px;
+            height: 72px;
             display: flex;
             align-items: center;
             justify-content: flex-start;
-            margin: 2px 0;
+            margin: 4px 0;
         }
 
         .signature-img-container img.sig-img {
-            max-height: 64px;
-            max-width: 165px;
+            width: 170px;
+            height: 64px;
+            max-width: 100%;
+            max-height: 100%;
             object-fit: contain;
+            object-position: left center;
             position: relative;
             z-index: 2;
         }
@@ -244,8 +248,8 @@
             position: absolute;
             height: 72px;
             width: 72px;
-            left: -14px;
-            top: -2px;
+            left: -10px;
+            top: 0;
             opacity: 0.85;
             object-fit: contain;
             z-index: 1;
