@@ -69,11 +69,7 @@ class RaporController extends Controller
             $summary['mapel_count'] = $mapelIds->count();
 
             // Load absensi untuk siswa di kelas ini khusus semester & tahun ajaran yang dipilih
-            $absensiMap = AbsensiSiswa::whereIn('siswa_id', $siswas->pluck('id'))
-                ->where('tahun_ajaran', $currentTahunAjaran)
-                ->whereIn('semester', $semesterVariants)
-                ->get()
-                ->keyBy('siswa_id');
+            $absensiMap = $this->buildMergedAbsensiMap($siswas->pluck('id')->all(), $currentTahunAjaran, $semesterVariants);
 
             // Load penilaian untuk rekap khusus semester & tahun ajaran yang dipilih
             $penilaianMap = Nilai::whereIn('siswa_id', $siswas->pluck('id'))
@@ -244,11 +240,7 @@ class RaporController extends Controller
             ->get()
             ->groupBy('siswa_id');
 
-        $absensis = AbsensiSiswa::whereIn('siswa_id', $siswas->pluck('id'))
-            ->where('tahun_ajaran', $selectedTahunAjaran)
-            ->whereIn('semester', $semesterVariants)
-            ->get()
-            ->keyBy('siswa_id');
+        $absensis = $this->buildMergedAbsensiMap($siswas->pluck('id')->all(), $selectedTahunAjaran, $semesterVariants);
 
         return view('pages.rapor.print', [
             'school' => $school,
@@ -392,12 +384,7 @@ class RaporController extends Controller
         $semester = $request->input('semester', $school->semester ?? '2');
         $tahunAjaran = $request->input('tahun_ajaran', $school->tahun_ajaran ?? '2025/2026');
 
-        $absensi = AbsensiSiswa::firstOrNew([
-            'school_id' => $school->id,
-            'siswa_id' => $siswa->id,
-            'tahun_ajaran' => $tahunAjaran,
-            'semester' => $semester,
-        ]);
+        $absensi = $this->findOrCreateAbsensiForSemester($school->id, $siswa->id, $tahunAjaran, $semester);
 
         $absensi->kelas_id = $siswa->kelas_id;
         $absensi->catatan_wali_kelas = $validated['catatan_wali_kelas'];
@@ -439,12 +426,7 @@ class RaporController extends Controller
         $tahunAjaran = $request->input('tahun_ajaran', $school->tahun_ajaran ?? '2025/2026');
 
         foreach ($siswas as $siswa) {
-            $absensi = AbsensiSiswa::firstOrNew([
-                'school_id' => $school->id,
-                'siswa_id' => $siswa->id,
-                'tahun_ajaran' => $tahunAjaran,
-                'semester' => $semester,
-            ]);
+            $absensi = $this->findOrCreateAbsensiForSemester($school->id, $siswa->id, $tahunAjaran, $semester);
 
             $absensi->kelas_id = $kelas->id;
             $absensi->catatan_kokurikuler = $validated['narasi_kokurikuler'];
@@ -459,5 +441,76 @@ class RaporController extends Controller
         }
 
         return back()->with('success', "Catatan projek kokurikuler (P5) berhasil diterapkan ke seluruh {$siswas->count()} peserta didik kelas {$kelas->nama_kelas}.");
+    }
+
+    /**
+     * Ambil map AbsensiSiswa per siswa_id, menggabungkan data jika ada duplikat varian semester ('1' vs 'Ganjil', '2' vs 'Genap')
+     */
+    private function buildMergedAbsensiMap(array $siswaIds, string $tahunAjaran, array $semesterVariants)
+    {
+        if (empty($siswaIds)) {
+            return collect();
+        }
+
+        return AbsensiSiswa::whereIn('siswa_id', $siswaIds)
+            ->where('tahun_ajaran', $tahunAjaran)
+            ->whereIn('semester', $semesterVariants)
+            ->orderByDesc('total_hari')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('siswa_id')
+            ->map(function ($rows) {
+                if ($rows->count() === 1) {
+                    return $rows->first();
+                }
+
+                // Pilih baris yang memiliki data absensi (total_hari/masuk/sakit/izin/alpha > 0) sebagai basis
+                $attendanceRow = $rows->first(fn($r) => ($r->total_hari > 0 || $r->masuk > 0 || $r->sakit > 0 || $r->izin > 0 || $r->alpha > 0)) ?? $rows->first();
+                $merged = clone $attendanceRow;
+
+                // Lengkapi catatan_wali_kelas, catatan_kokurikuler, kenaikan_kelas dari baris lain jika kosong di basis
+                foreach ($rows as $r) {
+                    if (empty($merged->catatan_wali_kelas) && !empty($r->catatan_wali_kelas)) {
+                        $merged->catatan_wali_kelas = $r->catatan_wali_kelas;
+                    }
+                    if (empty($merged->catatan_kokurikuler) && !empty($r->catatan_kokurikuler)) {
+                        $merged->catatan_kokurikuler = $r->catatan_kokurikuler;
+                    }
+                    if (empty($merged->kenaikan_kelas) && !empty($r->kenaikan_kelas)) {
+                        $merged->kenaikan_kelas = $r->kenaikan_kelas;
+                    }
+                }
+
+                return $merged;
+            });
+    }
+
+    /**
+     * Cari record AbsensiSiswa yang cocok dengan varian semester ('1'/'Ganjil' atau '2'/'Genap'), atau buat baru dengan format kanonik ('Ganjil'/'Genap')
+     */
+    private function findOrCreateAbsensiForSemester(int $schoolId, int $siswaId, string $tahunAjaran, string $rawSemester): AbsensiSiswa
+    {
+        $isGenap = ($rawSemester == '2' || strtolower($rawSemester) === 'genap');
+        $variants = $isGenap ? ['2', 'Genap'] : ['1', 'Ganjil'];
+        $canonical = $isGenap ? 'Genap' : 'Ganjil';
+
+        $existing = AbsensiSiswa::where('school_id', $schoolId)
+            ->where('siswa_id', $siswaId)
+            ->where('tahun_ajaran', $tahunAjaran)
+            ->whereIn('semester', $variants)
+            ->orderByDesc('total_hari')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return new AbsensiSiswa([
+            'school_id' => $schoolId,
+            'siswa_id' => $siswaId,
+            'tahun_ajaran' => $tahunAjaran,
+            'semester' => $canonical,
+        ]);
     }
 }
