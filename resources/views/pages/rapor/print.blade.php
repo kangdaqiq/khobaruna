@@ -743,8 +743,8 @@
             document.body.removeChild(probe);
 
             if (!pxPerMm) return;
-            // Tinggi area cetak A4: 297mm - margin atas 12mm - margin bawah 15mm = 270mm (buffer 12mm untuk pembulatan & border)
-            const printablePagePx = 258 * pxPerMm;
+            // Tinggi area cetak A4: 297mm - margin atas 12mm - margin bawah 15mm = 270mm (buffer 20mm agar selalu sinkron dengan page break browser)
+            const printablePagePx = 250 * pxPerMm;
 
             document.querySelectorAll('.student-print-wrapper').forEach(wrapper => {
                 const spacer = wrapper.querySelector('.last-page-spacer');
