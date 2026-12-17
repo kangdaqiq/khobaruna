@@ -59,6 +59,9 @@
             if (path === '/penilaian' && search.includes('mode=mengajar')) {
                 return false;
             }
+            if (path === '/rapor' && pathname.startsWith('/rapor/leger')) {
+                return false;
+            }
             return pathname === path || pathname.startsWith(path + '/');
         }
     }"

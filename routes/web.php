@@ -85,9 +85,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('sync-sispendik', [SyncController::class, 'runSispendikSync'])->name('sync.sispendik');
 });
 
-// Cetak Laporan Hasil Belajar (Rapor Siswa)
+// Cetak Laporan Hasil Belajar (Rapor Siswa) & Leger Nilai
 Route::prefix('rapor')->name('rapor.')->group(function () {
     Route::get('/', [RaporController::class, 'index'])->name('index');
+    Route::get('/leger', [RaporController::class, 'leger'])->name('leger');
+    Route::get('/leger/print', [RaporController::class, 'printLeger'])->name('leger.print');
+    Route::get('/leger/export', [RaporController::class, 'exportLeger'])->name('leger.export');
     Route::get('/print', [RaporController::class, 'print'])->name('print');
     Route::get('/pelengkap', [RaporController::class, 'printPelengkap'])->name('pelengkap');
     Route::post('/identitas/{siswaId}', [RaporController::class, 'updateIdentitas'])->name('identitas');

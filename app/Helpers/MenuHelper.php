@@ -95,6 +95,11 @@ class MenuHelper
                         'icon' => 'rapor',
                         'path' => '/rapor',
                     ],
+                    [
+                        'name' => 'Leger Nilai Kelas',
+                        'icon' => 'leger',
+                        'path' => '/rapor/leger',
+                    ],
                 ],
             ];
 
@@ -154,6 +159,11 @@ class MenuHelper
                         'icon' => 'rapor',
                         'path' => '/rapor',
                     ],
+                    [
+                        'name' => 'Leger Nilai Kelas',
+                        'icon' => 'leger',
+                        'path' => '/rapor/leger',
+                    ],
                 ],
             ];
 
@@ -202,6 +212,11 @@ class MenuHelper
                         'name' => 'Cetak Rapor Kelas',
                         'icon' => 'rapor',
                         'path' => '/rapor',
+                    ],
+                    [
+                        'name' => 'Leger Nilai Kelas',
+                        'icon' => 'leger',
+                        'path' => '/rapor/leger',
                     ],
                 ],
             ];
@@ -289,6 +304,10 @@ class MenuHelper
 
         $trimmed = ltrim($path, '/');
 
+        if ($trimmed === 'rapor' && request()->is('rapor/leger*')) {
+            return false;
+        }
+
         return request()->is($trimmed) || request()->is($trimmed . '/*') || request()->fullUrlIs(url($path));
     }
 
@@ -306,6 +325,7 @@ class MenuHelper
             'attendance' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.75" y="5" width="16.5" height="15.25" rx="2.25" stroke="currentColor" stroke-width="1.7"/><path d="M8 3.25V6.5M16 3.25V6.5M3.75 9.5H20.25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9 14.5L11 16.5L15.25 12.25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
             'settings' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 15A1.65 1.65 0 0 0 19.73 16.82L19.79 16.88A2 2 0 1 1 16.96 19.71L16.9 19.65A1.65 1.65 0 0 0 15.08 19.32A1.65 1.65 0 0 0 14.08 20.83V21A2 2 0 1 1 10.08 21V20.91A1.65 1.65 0 0 0 9 19.4A1.65 1.65 0 0 0 7.18 19.73L7.12 19.79A2 2 0 1 1 4.29 16.96L4.35 16.9A1.65 1.65 0 0 0 4.68 15.08A1.65 1.65 0 0 0 3.17 14.08H3A2 2 0 1 1 3 10.08H3.09A1.65 1.65 0 0 0 4.6 9A1.65 1.65 0 0 0 4.27 7.18L4.21 7.12A2 2 0 1 1 7.04 4.29L7.1 4.35A1.65 1.65 0 0 0 8.92 4.68H9A1.65 1.65 0 0 0 10 3.17V3A2 2 0 1 1 14 3V3.09A1.65 1.65 0 0 0 15 4.6A1.65 1.65 0 0 0 16.82 4.27L16.88 4.21A2 2 0 1 1 19.71 7.04L19.65 7.1A1.65 1.65 0 0 0 19.32 8.92V9A1.65 1.65 0 0 0 20.83 10H21A2 2 0 1 1 21 14H20.91A1.65 1.65 0 0 0 19.4 15Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
             'rapor' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 8V4.75C7 4.33579 7.33579 4 7.75 4H16.25C16.6642 4 17 4.33579 17 4.75V8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="4" y="8" width="16" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 13.5H17V19.25C17 19.6642 16.6642 20 16.25 20H7.75C7.33579 20 7 19.6642 7 19.25V13.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+            'leger' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="4.5" width="17" height="15" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5H20.5M3.5 14.5H20.5M9.5 9.5V19.5M15 9.5V19.5" stroke="currentColor" stroke-width="1.7"/></svg>',
             'users' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3.25L5.25 6V11.75C5.25 16.1 8.1 19.65 12 20.75C15.9 19.65 18.75 16.1 18.75 11.75V6L12 3.25Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="10" r="2" stroke="currentColor" stroke-width="1.6"/><path d="M8.75 15.25C9.3 13.95 10.55 13.25 12 13.25C13.45 13.25 14.7 13.95 15.25 15.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
             'sync' => '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 8.5C17.75 5.85 15.1 4 12 4C8.1 4 4.9 6.85 4.35 10.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M19.5 4.75V8.75H15.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5C6.25 18.15 8.9 20 12 20C15.9 20 19.1 17.15 19.65 13.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4.5 19.25V15.25H8.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         ];

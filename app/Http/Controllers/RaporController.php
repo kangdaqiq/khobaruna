@@ -9,6 +9,7 @@ use App\Models\Mapel;
 use App\Models\Nilai;
 use App\Models\School;
 use App\Models\Siswa;
+use App\Services\LegerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -459,5 +460,170 @@ class RaporController extends Controller
         }
 
         return back()->with('success', "Catatan projek kokurikuler (P5) berhasil diterapkan ke seluruh {$siswas->count()} peserta didik kelas {$kelas->nama_kelas}.");
+    }
+
+    /**
+     * Halaman Leger Nilai per Kelas (Interactive Matrix + Filter Periode)
+     */
+    public function leger(Request $request, LegerService $legerService)
+    {
+        $user = Auth::user();
+        $isWalas = $user->isWaliKelas();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
+
+        if (!$isAdminOrWaka && !$isWalas) {
+            return redirect()->route('dashboard')->with('error', 'Akses leger nilai hanya diperuntukkan bagi Wali Kelas, Waka Kurikulum, dan Administrator.');
+        }
+
+        $school = School::first();
+        if (!$school) {
+            return redirect()->route('dashboard')->with('error', 'Data identitas sekolah belum disinkronkan.');
+        }
+
+        $kelasList = $this->getAccessibleKelases($user, $isWalas, $isAdminOrWaka);
+        $selectedKelasId = $request->query('kelas_id');
+        if ($selectedKelasId && $isWalas && !$isAdminOrWaka && !$kelasList->contains('id', (int) $selectedKelasId)) {
+            abort(403, 'Anda hanya diperbolehkan mengakses leger nilai untuk kelas perwalian Anda sendiri.');
+        }
+        $selectedKelas = ($selectedKelasId ? $kelasList->firstWhere('id', (int) $selectedKelasId) : null) ?? $kelasList->first();
+
+        $defaultTahunAjaran = $school->tahun_ajaran ?? '2025/2026';
+        $defaultSemester = $school->semester ?? '2';
+        $currentTahunAjaran = $request->query('tahun_ajaran', $defaultTahunAjaran);
+        $currentSemester = $request->query('semester', $defaultSemester);
+
+        $tahunAjaranOptions = Nilai::query()
+            ->whereNotNull('tahun_ajaran')
+            ->distinct()
+            ->pluck('tahun_ajaran')
+            ->push($defaultTahunAjaran)
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        $leger = $selectedKelas
+            ? $legerService->buildForKelas($selectedKelas, $school, $currentTahunAjaran, $currentSemester)
+            : null;
+
+        return view('pages.rapor.leger', [
+            'title' => 'Leger Nilai per Kelas - E-Rapor',
+            'school' => $school,
+            'kelasList' => $kelasList,
+            'selectedKelas' => $selectedKelas,
+            'currentTahunAjaran' => $currentTahunAjaran,
+            'currentSemester' => $currentSemester,
+            'tahunAjaranOptions' => $tahunAjaranOptions,
+            'leger' => $leger,
+            'isWalas' => $isWalas,
+            'isAdminOrWaka' => $isAdminOrWaka,
+        ]);
+    }
+
+    /**
+     * Tampilan Cetak Leger Nilai per Kelas (A4 / F4 Landscape)
+     */
+    public function printLeger(Request $request, LegerService $legerService)
+    {
+        $user = Auth::user();
+        $isWalas = $user->isWaliKelas();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
+
+        if (!$isAdminOrWaka && !$isWalas) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mencetak leger nilai.');
+        }
+
+        $school = School::first();
+        if (!$school) {
+            return redirect()->route('dashboard')->with('error', 'Data identitas sekolah belum disinkronkan.');
+        }
+
+        $kelasId = $request->query('kelas_id');
+        if (!$kelasId) {
+            return redirect()->route('rapor.leger')->with('error', 'Silakan pilih kelas terlebih dahulu.');
+        }
+
+        $kelas = Kelas::with('waliKelas')->findOrFail($kelasId);
+        if ($isWalas && !$isAdminOrWaka) {
+            $kelasList = $this->getAccessibleKelases($user, $isWalas, $isAdminOrWaka);
+            if (!$kelasList->contains('id', $kelas->id)) {
+                abort(403, 'Anda hanya diperbolehkan mencetak leger nilai kelas perwalian Anda sendiri.');
+            }
+        }
+
+        $tahunAjaran = $request->query('tahun_ajaran', $school->tahun_ajaran ?? '2025/2026');
+        $semester = $request->query('semester', $school->semester ?? '2');
+        $leger = $legerService->buildForKelas($kelas, $school, $tahunAjaran, $semester);
+
+        return view('pages.rapor.leger-print', array_merge($leger, [
+            'title' => "Cetak Leger Nilai {$kelas->nama_kelas}",
+        ]));
+    }
+
+    /**
+     * Export Leger Nilai per Kelas ke Excel (.xls)
+     */
+    public function exportLeger(Request $request, LegerService $legerService)
+    {
+        $user = Auth::user();
+        $isWalas = $user->isWaliKelas();
+        $isAdminOrWaka = $user->isAdmin() || $user->isWakaKurikulum();
+
+        if (!$isAdminOrWaka && !$isWalas) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengekspor leger nilai.');
+        }
+
+        $school = School::first();
+        if (!$school) {
+            return redirect()->route('dashboard')->with('error', 'Data identitas sekolah belum disinkronkan.');
+        }
+
+        $kelasId = $request->query('kelas_id');
+        if (!$kelasId) {
+            return redirect()->route('rapor.leger')->with('error', 'Silakan pilih kelas terlebih dahulu.');
+        }
+
+        $kelas = Kelas::with('waliKelas')->findOrFail($kelasId);
+        if ($isWalas && !$isAdminOrWaka) {
+            $kelasList = $this->getAccessibleKelases($user, $isWalas, $isAdminOrWaka);
+            if (!$kelasList->contains('id', $kelas->id)) {
+                abort(403, 'Anda hanya diperbolehkan mengekspor leger nilai kelas perwalian Anda sendiri.');
+            }
+        }
+
+        $tahunAjaran = $request->query('tahun_ajaran', $school->tahun_ajaran ?? '2025/2026');
+        $semester = $request->query('semester', $school->semester ?? '2');
+        $leger = $legerService->buildForKelas($kelas, $school, $tahunAjaran, $semester);
+
+        $safeKelas = preg_replace('/[^A-Za-z0-9_-]+/', '_', $kelas->nama_kelas);
+        $safeTahun = str_replace(['/', ' '], '-', $tahunAjaran);
+        $semNum = $leger['isGenap'] ? '2' : '1';
+        $filename = "Leger_Nilai_{$safeKelas}_TA_{$safeTahun}_Sem{$semNum}.xls";
+
+        return response()
+            ->view('pages.rapor.leger-export', $leger)
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"")
+            ->header('Cache-Control', 'max-age=0');
+    }
+
+    /**
+     * Ambil daftar kelas yang boleh diakses user (Admin/Waka: semua, Wali Kelas: kelas binaan)
+     */
+    private function getAccessibleKelases($user, bool $isWalas, bool $isAdminOrWaka)
+    {
+        if ($isWalas && !$isAdminOrWaka) {
+            $kelasList = $user->guru ? $user->guru->kelasWali : collect();
+            if ($kelasList->isEmpty() && $user->guru) {
+                $kelasList = Kelas::where('wali_kelas_id', $user->guru->id)
+                    ->orWhere('wali_kelas_nama', $user->guru->nama)
+                    ->orderBy('tingkat')
+                    ->orderBy('nama_kelas')
+                    ->get();
+            }
+            return $kelasList;
+        }
+
+        return Kelas::with('waliKelas')->orderBy('tingkat')->orderBy('nama_kelas')->get();
     }
 }
