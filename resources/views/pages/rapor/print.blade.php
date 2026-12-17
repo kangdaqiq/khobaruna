@@ -14,6 +14,58 @@
             margin: 12mm 15mm 15mm 15mm;
         }
 
+        @if($siswas->count() > 1)
+            @foreach($siswas as $siswaIdx => $st)
+                @php
+                    $stNisn = $st->nisn ?: '-';
+                    $stFooter = str_replace(['\\', '"', "\n", "\r"], ['\\\\', '\\"', ' ', ' '], "{$kelas->nama_kelas}  |  {$st->nama}  |  {$stNisn}");
+                    $stRight = str_replace(['\\', '"', "\n", "\r"], ['\\\\', '\\"', ' ', ' '], $kelas->nama_kelas);
+                @endphp
+                @page student_{{ $siswaIdx }} {
+                    size: A4 portrait;
+                    margin: 12mm 15mm 18mm 15mm;
+                    @bottom-left {
+                        content: "{{ $stFooter }}";
+                        font-family: "Courier New", Courier, monospace;
+                        font-size: 9pt;
+                        font-style: italic;
+                        line-height: 1.35;
+                        color: #000;
+                        border-top: 0.5pt solid #000;
+                        padding-top: 4pt;
+                        vertical-align: top;
+                        text-align: left;
+                        white-space: nowrap;
+                    }
+                    @bottom-center {
+                        content: "\00a0";
+                        font-family: "Courier New", Courier, monospace;
+                        font-size: 9pt;
+                        line-height: 1.35;
+                        border-top: 0.5pt solid #000;
+                        padding-top: 4pt;
+                        vertical-align: top;
+                    }
+                    @bottom-right {
+                        content: "{{ $stRight }}";
+                        font-family: "Courier New", Courier, monospace;
+                        font-size: 9pt;
+                        font-style: italic;
+                        line-height: 1.35;
+                        color: #000;
+                        border-top: 0.5pt solid #000;
+                        padding-top: 4pt;
+                        vertical-align: top;
+                        text-align: right;
+                        white-space: nowrap;
+                    }
+                }
+                .page-student-{{ $siswaIdx }} {
+                    page: student_{{ $siswaIdx }};
+                }
+            @endforeach
+        @endif
+
         *, *::before, *::after {
             box-sizing: border-box;
         }
@@ -25,7 +77,7 @@
             color: #000;
             background-color: #f1f5f9;
             margin: 0;
-            padding: 0;
+            padding: 60px 0 0 0;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
@@ -56,7 +108,24 @@
             font-family: "Courier New", Courier, monospace;
         }
 
+        .page-footer-fixed {
+            display: none;
+        }
+
         /* Header Identitas Siswa */
+        table.student-print-wrapper {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.student-print-wrapper > thead {
+            display: table-header-group;
+        }
+
+        table.student-print-wrapper > tfoot {
+            display: table-footer-group;
+        }
+
         .student-header {
             width: 100%;
             margin-bottom: 8px;
@@ -100,7 +169,7 @@
         table.table-rapor th,
         table.table-rapor td {
             border: 1px solid #000;
-            padding: 5.5px 7px;
+            padding: 4.5px 6px;
             vertical-align: middle;
         }
 
@@ -267,14 +336,32 @@
             }
 
             .page {
+                display: block !important;
+                position: static !important;
                 width: 100%;
                 min-height: auto;
-                height: 100vh;
+                height: auto;
                 margin: 0;
                 padding: 0;
                 box-shadow: none;
                 page-break-after: always;
                 break-after: page;
+            }
+
+            table.table-rapor thead {
+                display: table-header-group;
+            }
+
+            .page:last-of-type {
+                page-break-after: auto;
+                break-after: auto;
+            }
+
+            table.table-rapor tr,
+            .box-section,
+            .signature-block {
+                page-break-inside: avoid;
+                break-inside: avoid;
             }
 
             table.table-rapor {
@@ -302,10 +389,30 @@
             .no-print {
                 display: none !important;
             }
+
+            @if($siswas->count() === 1)
+                .page-footer-fixed {
+                    display: flex !important;
+                    position: fixed !important;
+                    bottom: 0 !important;
+                    left: 0 !important;
+                    right: 0 !important;
+                    margin-top: 0 !important;
+                    background: #fff !important;
+                }
+
+                .page-footer-screen-only {
+                    display: none !important;
+                }
+            @else
+                table.student-print-wrapper > tfoot {
+                    display: none !important;
+                }
+            @endif
         }
     </style>
 </head>
-<body style="padding-top: 60px;">
+<body>
 
     <!-- Floating Action Bar (Hanya tampil di browser, otomatis hilang saat cetak/PDF) -->
     <div class="print-toolbar no-print">
@@ -359,53 +466,83 @@
             $sAbsensi = $absensis->get($s->id);
             $nisStr = $s->nis ?: '-';
             $nisnStr = $s->nisn ?: '-';
-            $footerLeft = "{$kelas->nama_kelas}  |  {$s->nama}  |  {$nisStr}";
+            $footerLeft = "{$kelas->nama_kelas}  |  {$s->nama}  |  {$nisnStr}";
         @endphp
 
         <!-- ========================================== -->
-        <!-- HALAMAN 1 : NILAI MATA PELAJARAN UMUM      -->
+        <!-- HALAMAN RAPOR SISWA (HEADER & FOOTER BERULANG TIAP HALAMAN) -->
         <!-- ========================================== -->
-        <div class="page">
-            <div>
-                <!-- Header Siswa -->
-                <div class="student-header">
-                    <table>
-                        <tr>
-                            <td style="width: 14%;">Nama Murid</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
-                            <td style="width: 16%;">Kelas</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
-                        </tr>
-                        <tr>
-                            <td>NIS/NISN</td>
-                            <td>:</td>
-                            <td>{{ $nisStr }} / {{ $nisnStr }}</td>
-                            <td>Fase</td>
-                            <td>:</td>
-                            <td>{{ $kelas->fase ?? 'E' }}</td>
-                        </tr>
-                        <tr>
-                            <td>Sekolah</td>
-                            <td>:</td>
-                            <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
-                            <td>Semester</td>
-                            <td>:</td>
-                            <td>{{ $semStr }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat</td>
-                            <td>:</td>
-                            <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
-                            <td>Tahun Ajaran</td>
-                            <td>:</td>
-                            <td>{{ $tahunAjaranStr }}</td>
-                        </tr>
-                    </table>
-                </div>
+        <div class="page {{ $siswas->count() > 1 ? 'page-student-' . $siswaIndex : '' }}">
+            <table class="student-print-wrapper">
+                <thead>
+                    <tr>
+                        <td style="padding: 0 0 4px 0;">
+                            <!-- Header Siswa (Otomatis Berulang di Setiap Halaman Cetak) -->
+                            <div class="student-header">
+                                <table>
+                                    <tr>
+                                        <td style="width: 14%;">Nama Murid</td>
+                                        <td style="width: 2%;">:</td>
+                                        <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
+                                        <td style="width: 16%;">Kelas</td>
+                                        <td style="width: 2%;">:</td>
+                                        <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>NIS/NISN</td>
+                                        <td>:</td>
+                                        <td>{{ $nisStr }} / {{ $nisnStr }}</td>
+                                        <td>Fase</td>
+                                        <td>:</td>
+                                        <td>{{ $kelas->fase ?? 'E' }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Sekolah</td>
+                                        <td>:</td>
+                                        <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
+                                        <td>Semester</td>
+                                        <td>:</td>
+                                        <td>{{ $semStr }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Alamat</td>
+                                        <td>:</td>
+                                        <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
+                                        <td>Tahun Ajaran</td>
+                                        <td>:</td>
+                                        <td>{{ $tahunAjaranStr }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="header-line"></div>
+                        </td>
+                    </tr>
+                </thead>
 
-                <div class="header-line"></div>
+                <tfoot>
+                    <tr>
+                        <td style="padding: 8px 0 0 0;">
+                            @if($siswas->count() === 1)
+                                <!-- Spacer agar konten tidak menabrak fixed footer saat cetak 1 siswa -->
+                                <div style="height: 28px;"></div>
+                                <div class="page-footer page-footer-screen-only">
+                                    <div>{{ $footerLeft }}</div>
+                                    <div>{{ $kelas->nama_kelas }}</div>
+                                </div>
+                            @else
+                                <!-- Running Footer (Hanya untuk tampilan layar; mode cetak pakai @page margin box) -->
+                                <div class="page-footer">
+                                    <div>{{ $footerLeft }}</div>
+                                    <div>{{ $kelas->nama_kelas }}</div>
+                                </div>
+                            @endif
+                        </td>
+                    </tr>
+                </tfoot>
+
+                <tbody>
+                    <tr>
+                        <td style="padding: 0;">
 
                 <!-- Judul Dokumen -->
                 <div class="rapor-title">LAPORAN HASIL BELAJAR</div>
@@ -446,95 +583,66 @@
                                 </td>
                             </tr>
                         @endforelse
-                    </tbody>
-                </table>
-            </div>
 
-            <!-- Running Footer Halaman 1 -->
-            <div class="page-footer">
-                <div>{{ $footerLeft }}</div>
-                <div>Halaman : 1</div>
-            </div>
-        </div>
+                        @if($groupedMapels['c1']->isNotEmpty())
+                            <tr>
+                                <td colspan="4" class="bg-group">C1. Dasar Bidang Keahlian</td>
+                            </tr>
+                            @php $noC1 = 1; @endphp
+                            @foreach($groupedMapels['c1'] as $m)
+                                @php
+                                    $nilai = $sPenilaians->get($m->id);
+                                    $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
+                                    $capaian = $nilai ? $nilai->capaian_kompetensi : null;
+                                @endphp
+                                <tr>
+                                    <td class="text-center">{{ $noC1++ }}</td>
+                                    <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
+                                    <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
+                                    <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                </tr>
+                            @endforeach
+                        @endif
 
-        <!-- =================================================================== -->
-        <!-- HALAMAN 2 : MAPEL KEJURUAN, KOKURIKULER, EKSKUL, ABSENSI & CATATAN  -->
-        <!-- =================================================================== -->
-        <div class="page">
-            <div>
-                <!-- Header Siswa (Berulang di setiap halaman) -->
-                <div class="student-header">
-                    <table>
-                        <tr>
-                            <td style="width: 14%;">Nama Murid</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
-                            <td style="width: 16%;">Kelas</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
-                        </tr>
-                        <tr>
-                            <td>NIS/NISN</td>
-                            <td>:</td>
-                            <td>{{ $nisStr }} / {{ $nisnStr }}</td>
-                            <td>Fase</td>
-                            <td>:</td>
-                            <td>{{ $kelas->fase ?? 'E' }}</td>
-                        </tr>
-                        <tr>
-                            <td>Sekolah</td>
-                            <td>:</td>
-                            <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
-                            <td>Semester</td>
-                            <td>:</td>
-                            <td>{{ $semStr }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat</td>
-                            <td>:</td>
-                            <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
-                            <td>Tahun Ajaran</td>
-                            <td>:</td>
-                            <td>{{ $tahunAjaranStr }}</td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div class="header-line"></div>
-
-                <!-- Lanjutan Tabel Nilai (Kejuruan & Muatan Lokal) -->
-                <table class="table-rapor">
-                    <thead>
-                        <tr>
-                            <th style="width: 5%;">No</th>
-                            <th style="width: 28%;">Mata Pelajaran</th>
-                            <th style="width: 12%;">Nilai Akhir</th>
-                            <th style="width: 55%;">Capaian Kompetensi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if($groupedMapels['kejuruan']->isNotEmpty())
+                        @if($groupedMapels['c2']->isNotEmpty())
                             <tr>
                                 <td colspan="4" class="bg-group">C2. Dasar Program Keahlian</td>
                             </tr>
+                            @php $noC2 = 1; @endphp
+                            @foreach($groupedMapels['c2'] as $m)
+                                @php
+                                    $nilai = $sPenilaians->get($m->id);
+                                    $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
+                                    $capaian = $nilai ? $nilai->capaian_kompetensi : null;
+                                @endphp
+                                <tr>
+                                    <td class="text-center">{{ $noC2++ }}</td>
+                                    <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
+                                    <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
+                                    <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                </tr>
+                            @endforeach
                         @endif
 
-                        @php $noKejuruan = 1; @endphp
-                        @forelse($groupedMapels['kejuruan'] as $m)
-                            @php
-                                $nilai = $sPenilaians->get($m->id);
-                                $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
-                                $capaian = $nilai ? $nilai->capaian_kompetensi : null;
-                            @endphp
+                        @if($groupedMapels['c3']->isNotEmpty())
                             <tr>
-                                <td class="text-center">{{ $noKejuruan++ }}</td>
-                                <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
-                                <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
-                                <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                <td colspan="4" class="bg-group">C3. Kompetensi Keahlian</td>
                             </tr>
-                        @empty
-                            <!-- Jika tidak ada mapel kejuruan terpisah -->
-                        @endforelse
+                            @php $noC3 = 1; @endphp
+                            @foreach($groupedMapels['c3'] as $m)
+                                @php
+                                    $nilai = $sPenilaians->get($m->id);
+                                    $na = $nilai && !is_null($nilai->nilai_akhir) ? round($nilai->nilai_akhir) : '-';
+                                    $capaian = $nilai ? $nilai->capaian_kompetensi : null;
+                                @endphp
+                                <tr>
+                                    <td class="text-center">{{ $noC3++ }}</td>
+                                    <td style="font-weight: 500;">{{ $m->nama_mapel }}</td>
+                                    <td class="text-center font-bold" style="font-size: 10pt;">{{ $na }}</td>
+                                    <td style="text-align: {{ $capaian ? 'justify' : 'center' }}; line-height: 1.35; color: {{ $capaian ? '#000' : '#64748b' }};">{{ $capaian ?: '-' }}</td>
+                                </tr>
+                            @endforeach
+                        @endif
 
                         <!-- Muatan Lokal Jika Ada -->
                         @if($groupedMapels['mulok']->isNotEmpty())
@@ -640,132 +748,71 @@
                     </div>
                 </div>
 
-                <!-- Tanda Tangan Wali Kelas di Bagian Kanan Bawah Hal 2 -->
-                <div style="display: flex; justify-content: flex-end; margin-top: 15px;">
-                    <div class="signature-block">
-                        <div>{{ $titimangsaTempat }}, {{ $titimangsaTanggal }}</div>
-                        <div>Wali Kelas,</div>
-                        
-                        <div class="signature-img-container">
-                            @if($walasSig)
-                                <img src="{{ asset($walasSig) }}" alt="TTD Walas" class="sig-img sig-digital">
-                            @endif
+                <!-- Lembar Pengesahan (Tanda Tangan Orang Tua, Wali Kelas, Kepala Sekolah) -->
+                <!-- Tetap di halaman yang sama jika muat; otomatis pindah bersama ke halaman baru jika ruang tidak cukup -->
+                <div style="page-break-inside: avoid; break-inside: avoid; margin-top: 20px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 24px; padding: 0 20px;">
+                        <!-- Orang Tua Murid -->
+                        <div class="signature-block" style="text-align: start;">
+                            <div style="height: 18px;"></div>
+                            <div>Orang Tua Murid</div>
+                            <div style="height: 70px;"></div>
+                            <div>....................................</div>
                         </div>
 
-                        <div style="font-weight: bold; text-decoration: underline;">{{ $walasName }}</div>
-                        <div>NIP. {{ $walasNip }}</div>
-                    </div>
-                </div>
-            </div>
+                        <!-- Wali Kelas -->
+                        <div class="signature-block">
+                            <div>{{ $titimangsaTempat }}, {{ $titimangsaTanggal }}</div>
+                            <div>Wali Kelas</div>
+                            
+                            <div class="signature-img-container">
+                                @if($walasSig)
+                                    <img src="{{ asset($walasSig) }}" alt="TTD Walas" class="sig-img sig-digital">
+                                @endif
+                            </div>
 
-            <!-- Running Footer Halaman 2 -->
-            <div class="page-footer">
-                <div>{{ $footerLeft }}</div>
-                <div>Halaman : 2</div>
-            </div>
-        </div>
-
-        <!-- =================================================================== -->
-        <!-- HALAMAN 3 : LEMBAR PENGESAHAN (ORANG TUA, WALI KELAS, KEPALA SEKOLAH)-->
-        <!-- =================================================================== -->
-        <div class="page">
-            <div>
-                <!-- Header Siswa (Berulang di setiap halaman) -->
-                <div class="student-header">
-                    <table>
-                        <tr>
-                            <td style="width: 14%;">Nama Murid</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 44%; font-weight: bold;">{{ strtoupper($s->nama) }}</td>
-                            <td style="width: 16%;">Kelas</td>
-                            <td style="width: 2%;">:</td>
-                            <td style="width: 22%; font-weight: bold;">{{ $kelas->nama_kelas }}</td>
-                        </tr>
-                        <tr>
-                            <td>NIS/NISN</td>
-                            <td>:</td>
-                            <td>{{ $nisStr }} / {{ $nisnStr }}</td>
-                            <td>Fase</td>
-                            <td>:</td>
-                            <td>{{ $kelas->fase ?? 'E' }}</td>
-                        </tr>
-                        <tr>
-                            <td>Sekolah</td>
-                            <td>:</td>
-                            <td style="font-weight: bold;">{{ strtoupper($school->nama_sekolah ?? 'SMKS ASSUNIYAH') }}</td>
-                            <td>Semester</td>
-                            <td>:</td>
-                            <td>{{ $semStr }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat</td>
-                            <td>:</td>
-                            <td>{{ $school->alamat ?? 'JL. RAYA WAY ABUNG 2' }}</td>
-                            <td>Tahun Ajaran</td>
-                            <td>:</td>
-                            <td>{{ $tahunAjaranStr }}</td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div class="header-line"></div>
-
-                <div style="height: 30px;"></div>
-
-                <!-- Tanda Tangan Orang Tua & Wali Kelas -->
-                <div style="display: flex; justify-content: space-between; margin-bottom: 40px; padding: 0 20px;">
-                    <!-- Orang Tua Murid -->
-                    <div class="signature-block" style="text-align: start;">
-                        <div style="height: 18px;"></div>
-                        <div>Orang Tua Murid</div>
-                        <div style="height: 70px;"></div>
-                        <div>....................................</div>
-                    </div>
-
-                    <!-- Wali Kelas -->
-                    <div class="signature-block">
-                        <div>{{ $titimangsaTempat }}, {{ $titimangsaTanggal }}</div>
-                        <div>Wali Kelas</div>
-                        
-                        <div class="signature-img-container">
-                            @if($walasSig)
-                                <img src="{{ asset($walasSig) }}" alt="TTD Walas" class="sig-img sig-digital">
-                            @endif
+                            <div style="font-weight: bold; text-decoration: underline;">{{ $walasName }}</div>
+                            <div>NIP. {{ $walasNip }}</div>
                         </div>
-
-                        <div style="font-weight: bold; text-decoration: underline;">{{ $walasName }}</div>
-                        <div>NIP. {{ $walasNip }}</div>
                     </div>
-                </div>
 
-                <!-- Tanda Tangan Kepala Sekolah (Dengan Stempel Tumpang Tindih) -->
-                <div style="display: flex; justify-content: center; margin-top: 20px;">
-                    <div class="signature-block" style="width: 240px;">
-                        <div style="font-size: 10pt;">Kepala Sekolah</div>
-                        
-                        <div class="signature-img-container">
-                            @if($schoolStamp)
-                                <img src="{{ asset($schoolStamp) }}" alt="Stempel Sekolah" class="stamp-img sig-digital">
-                            @endif
-                            @if($headmasterSig)
-                                <img src="{{ asset($headmasterSig) }}" alt="TTD Kepala Sekolah" class="sig-img sig-digital">
-                            @endif
+                    <!-- Tanda Tangan Kepala Sekolah (Dengan Stempel Tumpang Tindih) -->
+                    <div style="display: flex; justify-content: center; margin-top: 10px;">
+                        <div class="signature-block" style="width: 240px;">
+                            <div style="font-size: 10pt;">Kepala Sekolah</div>
+                            
+                            <div class="signature-img-container">
+                                @if($schoolStamp)
+                                    <img src="{{ asset($schoolStamp) }}" alt="Stempel Sekolah" class="stamp-img sig-digital">
+                                @endif
+                                @if($headmasterSig)
+                                    <img src="{{ asset($headmasterSig) }}" alt="TTD Kepala Sekolah" class="sig-img sig-digital">
+                                @endif
+                            </div>
+
+                            <div style="font-weight: bold; text-decoration: underline;">{{ $headmasterName }}</div>
+                            <div>NIP. {{ $headmasterNip }}</div>
                         </div>
-
-                        <div style="font-weight: bold; text-decoration: underline;">{{ $headmasterName }}</div>
-                        <div>NIP. {{ $headmasterNip }}</div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Running Footer Halaman 3 -->
-            <div class="page-footer">
-                <div>{{ $footerLeft }}</div>
-                <div>Halaman : 3</div>
-            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
     @endforeach
+
+    @if($siswas->count() === 1 && ($firstSiswa = $siswas->first()))
+        @php
+            $firstNisn = $firstSiswa->nisn ?: '-';
+            $firstFooterLeft = "{$kelas->nama_kelas}  |  {$firstSiswa->nama}  |  {$firstNisn}";
+        @endphp
+        <div class="page-footer page-footer-fixed">
+            <div>{{ $firstFooterLeft }}</div>
+            <div>{{ $kelas->nama_kelas }}</div>
+        </div>
+    @endif
 
     <script>
         // Toggle Digital Signature Mode

@@ -133,7 +133,7 @@
                                 @php
                                     $badge = match($m->kelompok) {
                                         'Umum' => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400',
-                                        'Kejuruan' => 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
+                                        'Kejuruan', 'C1', 'C2', 'C3' => 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
                                         'Muatan Lokal' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
                                         default => 'bg-gray-100 text-gray-700'
                                     };
@@ -200,6 +200,9 @@
                     <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Kelompok Kurikulum</label>
                     <select name="kelompok" x-model="formData.kelompok" class="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-3 py-2 text-xs text-gray-800 dark:text-white focus:outline-hidden focus:border-brand-500">
                         <option value="Umum">Umum (Normatif & Adaptif)</option>
+                        <option value="C1">C1. Dasar Bidang Keahlian</option>
+                        <option value="C2">C2. Dasar Program Keahlian</option>
+                        <option value="C3">C3. Kompetensi Keahlian</option>
                         <option value="Kejuruan">Kejuruan (Produktif SMK)</option>
                         <option value="Muatan Lokal">Muatan Lokal (Bahasa Daerah/Adat)</option>
                         <option value="Bimbingan">Bimbingan & Konseling (BK)</option>
